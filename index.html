@@ -271,6 +271,7 @@ textarea{resize:vertical;min-height:4.2rem;line-height:1.5}
 .ph-slot img{width:100%;height:100%;object-fit:cover;display:block}
 .ph-txt textarea{width:100%;margin-bottom:.3rem}
 @media (max-width:640px){.gd-prep thead{display:none}.gd-prep,.gd-prep tbody,.gd-prep tr{display:block;width:100%}.gd-prep tr{border-bottom:1px solid var(--line);padding:.4rem 0}.gd-prep td{display:inline;border:0;padding:0}.gd-prep td:nth-child(2) b{margin-left:.3rem}.gd-prep td[data-l]{display:block;margin-top:.15rem;color:var(--ink2)}.gd-prep td[data-l]::before{content:attr(data-l) ' · ';color:var(--muted);font-size:.78rem}.ph-row{grid-template-columns:1.6rem 1fr 1fr}.ph-txt{grid-column:2/4}.gd-fin li{flex-direction:column;gap:.15rem}.gd-fin li small{max-width:none;text-align:left;padding-left:1.6rem}}
+.cal-fold{margin-top:.7rem;border:1px solid var(--line);border-radius:.6rem;padding:.4rem .7rem;background:var(--surface2)}.cal-fold summary{cursor:pointer}.cal-fold .kt{margin-top:.4rem}
 </style>
 </head>
 <body>
@@ -2237,7 +2238,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.28.1';
+var APP_VER='1.28.2';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5466,7 +5467,7 @@ function calLinks(){
     var con=(S.rows.filter(function(r){return r.k==='con';})[0]||{}).d||b.conDate;
     if(con&&/^\d{4}-\d\d-\d\d$/.test(con))L.push({t:nm+': 계약서 공개 (홈페이지·동별 게시판)',due:CAL.addM(con,1),src:'입찰·계약',law:'공동주택관리법 제28조',how:'계약 체결일부터 1개월 이내, 개인정보는 가리고'});
   }catch(e){}
-  try{var c=CQ(),t0=calToday();(c.cons||[]).forEach(function(o0){var o=calConEff(o0);if(c.conOff[o.k]||o.ed<t0)return;CAL.conSteps(o,calRule()).forEach(function(st){L.push({t:o.t+(o.co?' ('+o.co+')':'')+': '+st.t,due:st.due,src:'계약 만료',law:st.law,how:st.how+(st.rule||!st.law?'':' (준비 일정은 실무 권장)')});});});}catch(e){}
+  try{var c=CQ(),t0=calToday();(c.cons||[]).forEach(function(o0){var o=calConEff(o0);if(c.conOff[o.k]||(c.conGone&&c.conGone[o.k])||o.ed<t0)return;CAL.conSteps(o,calRule()).forEach(function(st){L.push({t:o.t+(o.co?' ('+o.co+')':'')+': '+st.t,due:st.due,src:'계약 만료',law:st.law,how:st.how+(st.rule||!st.law?'':' (준비 일정은 실무 권장)')});});});}catch(e){}
   try{var S2=eSched();S2.rows.forEach(function(r){if(r.d&&/^\d{4}-\d\d-\d\d$/.test(r.d)&&/notice|vote|result|cm$/.test(r.k))L.push({t:'선거: '+r.t,due:r.d,src:'선거',law:r.law,how:r.note});});}catch(e){}
   return L;
 }
@@ -5591,20 +5592,31 @@ function calRuleHtml(){
 }
 function calConEff(o){var c=CQ(),e=c.conEd&&c.conEd[o.k];return e&&/^\d{4}-\d\d-\d\d$/.test(e)?Object.assign({},o,{ed:e,edFix:o.ed}):o;}
 function calConHtml(){
-  var c=CQ(),t=calToday(),L=(c.cons||[]).map(calConEff);
+  var c=CQ(),t=calToday(),G=c.conGone||{},L=(c.cons||[]).map(calConEff);
+  var dd=function(o){return Math.round((parseIso(o.ed).t-parseIso(t).t)/864e5);};
+  var live=L.filter(function(o){return !G[o.k];}),gone=L.filter(function(o){return G[o.k];});
+  var act=live.filter(function(o){return !c.conOff[o.k]&&dd(o)>=0;}).sort(function(a,b){return a.ed<b.ed?-1:a.ed>b.ed?1:0;});
+  var exp=live.filter(function(o){return !c.conOff[o.k]&&dd(o)<0;}).sort(function(a,b){return a.ed<b.ed?1:-1;});
+  var off=live.filter(function(o){return c.conOff[o.k];});
   var h='<section class="card"><h2>용역·관리 계약 만료 <small>K-apt 계약 공지에서 가져옴</small></h2>'+
-    '<p class="muted" style="margin:0 0 .6rem">K-apt에 공개된 수의계약 공지에서 경비·청소·승강기·소독·보험처럼 계속 이어지는 계약만 골라 갈래별 가장 최근 계약의 만료일을 봅니다. 공사·물품처럼 한 번으로 끝나는 계약은 뺍니다. 고른 계약은 만료일에서 거꾸로 잡은 준비 일정이 "할 일"에 들어갑니다.</p>'+
-    '<div class="row"><button type="button" class="btn" data-act="calcon">K-apt 계약 공지 불러오기</button>'+(c.conAt?'<span class="muted">'+esc(c.conAt)+' 불러옴 · '+L.length+'건</span>':'')+'</div><div id="cal-conmsg" class="muted" style="margin-top:.4rem"></div>';
-  if(L.length){
-    h+='<div style="overflow-x:auto;margin-top:.8rem"><table class="kt"><thead><tr><th title="체크를 끄면 달력에서 뺍니다 (이미 없는 계약)">달력</th><th>계약</th><th>기간</th><th>만료까지</th></tr></thead><tbody>'+L.map(function(o){
-      var d=Math.round((parseIso(o.ed).t-parseIso(t).t)/864e5),tag=d<0?'<span class="tag soon">만료 지남 '+(-d)+'일</span>':d<=120?'<span class="tag soon">D-'+d+'</span>':'<span class="tag link">D-'+d+'</span>';
-      return '<tr><td><input type="checkbox" data-act="calconon" data-k="'+esc(o.k)+'"'+(c.conOff[o.k]?'':' checked')+' aria-label="달력에 넣기" style="width:auto"></td><td><b>'+esc(o.t)+'</b>'+(o.mgr?' <span class="tag on">주택관리업자</span>':'')+'<br><small class="muted">'+esc(o.co)+(o.amt?' · '+o.amt.toLocaleString('ko-KR')+'원':'')+'</small>'+
-        (o.edFix?'<br><small class="note">만료일을 직접 고침 (K-apt: '+esc(o.edFix)+')</small>':'')+
-        '<details style="margin-top:.2rem"><summary class="muted" style="cursor:pointer;font-size:.82rem">실제와 다르면 만료일 고치기</summary><div class="row" style="align-items:center;margin-top:.3rem"><input type="date" id="ce-'+esc(o.k.replace(/[^\w가-힣]/g,'_'))+'" value="'+esc(o.ed)+'" style="width:auto"><button type="button" class="btn sm" data-act="calconed" data-k="'+esc(o.k)+'">저장</button>'+(o.edFix?'<button type="button" class="btn ghost sm" data-act="calconedx" data-k="'+esc(o.k)+'">K-apt 날짜로</button>':'')+'</div><small class="muted">K-apt에 늦게 올라왔거나 중도 해지·조기 재계약한 경우에 고칩니다. 다시 불러와도 고친 날짜가 남습니다. 이미 없는 계약이면 왼쪽 "달력" 체크를 끄세요.</small></details>'+
-        (d<0?'<br><small style="color:var(--warn)">K-apt에 이어지는 새 계약이 없습니다. 이미 재계약했다면 선정결과·계약 공개가 빠졌는지 확인하세요(선정지침 제11조, 법 제28조).</small>':'')+'</td><td style="white-space:nowrap"><small>'+esc(o.st)+'<br>~ '+esc(o.ed)+'</small></td><td style="white-space:nowrap">'+tag+'</td></tr>';}).join('')+'</tbody></table></div>'+
-      '<p class="muted" style="margin:.5rem 0 0;font-size:.85rem">준비 일정(만료 90·60·30일 전, 주택관리업자는 150·90·30일 전)은 실무 권장입니다. 실제 입찰 일정과 법정 기한은 입찰·계약 메뉴에서 공고일을 넣으면 계산됩니다. K-apt 금액은 단지마다 월 금액 또는 총액으로 적혀 있습니다.</p>';
-  }
-  return h+'</section>';
+    '<p class="muted" style="margin:0 0 .6rem">K-apt에 공개된 수의계약 공지에서 경비·청소·승강기·소독·보험처럼 계속 이어지는 계약만 골라 갈래별 가장 최근 계약의 만료일을 봅니다. <b>알림 켜짐</b>인 계약은 만료일에서 거꾸로 잡은 준비 일정이 "할 일"에 들어갑니다.</p>'+
+    '<div class="row"><button type="button" class="btn" data-act="calcon">K-apt 계약 공지 불러오기</button>'+(c.conAt?'<span class="muted">'+esc(c.conAt)+' 불러옴 · 진행 중 '+act.length+'건</span>':'')+'</div><div id="cal-conmsg" class="muted" style="margin-top:.4rem"></div>';
+  if(!L.length)return h+'</section>';
+  var row=function(o,mode){
+    var d=dd(o),tag=d<0?'<span class="tag soon">만료 지남 '+(-d)+'일</span>':d<=120?'<span class="tag soon">D-'+d+'</span>':'<span class="tag link">D-'+d+'</span>';
+    var k=esc(o.k),btns=mode==='gone'?'<button type="button" class="btn ghost sm" data-act="calconback" data-k="'+k+'">다시 보이기</button>'
+      :(mode==='exp'?'':'<button type="button" class="btn '+(mode==='off'?'ghost ':'')+'sm" data-act="calcontog" data-k="'+k+'" aria-pressed="'+(mode==='off'?'false':'true')+'" title="켜 두면 준비 일정이 할 일에 들어갑니다">'+(mode==='off'?'알림 꺼짐':'알림 켜짐')+'</button>')+
+       '<button type="button" class="btn ghost sm" data-act="calcongone" data-k="'+k+'" title="없어진 용역·계약을 목록에서 정리합니다">더 이상 안 하는 계약</button>';
+    return '<tr><td><b>'+esc(o.t)+'</b>'+(o.mgr?' <span class="tag on">주택관리업자</span>':'')+'<br><small class="muted">'+esc(o.co)+(o.amt?' · '+o.amt.toLocaleString('ko-KR')+'원':'')+'</small>'+
+      (o.edFix?'<br><small class="note">만료일을 직접 고침 (K-apt: '+esc(o.edFix)+')</small>':'')+
+      (mode==='gone'?'':'<details style="margin-top:.2rem"><summary class="muted" style="cursor:pointer;font-size:.82rem">실제와 다르면 만료일 고치기</summary><div class="row" style="align-items:center;margin-top:.3rem"><input type="date" id="ce-'+esc(o.k.replace(/[^\w가-힣]/g,'_'))+'" value="'+esc(o.ed)+'" style="width:auto"><button type="button" class="btn sm" data-act="calconed" data-k="'+k+'">저장</button>'+(o.edFix?'<button type="button" class="btn ghost sm" data-act="calconedx" data-k="'+k+'">K-apt 날짜로</button>':'')+'</div><small class="muted">K-apt에 늦게 올라왔거나 중도 해지·조기 재계약한 경우에 고칩니다. 다시 불러와도 고친 날짜가 남습니다.</small></details>')+
+      (mode==='exp'?'<br><small style="color:var(--warn)">K-apt에 이어지는 새 계약이 없습니다. 이미 재계약했다면 선정결과·계약 공개가 빠졌는지 확인하세요(선정지침 제11조, 법 제28조). 끝난 용역이면 "더 이상 안 하는 계약"을 누르세요.</small>':'')+
+      '<div class="row" style="gap:.3rem;margin-top:.35rem">'+btns+'</div></td><td style="white-space:nowrap"><small>'+esc(o.st)+'<br>~ '+esc(o.ed)+'</small></td><td style="white-space:nowrap">'+tag+'</td></tr>';};
+  var tbl=function(rows,mode){return '<div style="overflow-x:auto"><table class="kt"><thead><tr><th>계약</th><th>기간</th><th>만료까지</th></tr></thead><tbody>'+rows.map(function(o){return row(o,mode);}).join('')+'</tbody></table></div>';};
+  h+='<div style="margin-top:.8rem">'+(act.length?tbl(act,'act'):'<p class="muted">진행 중인 계약이 없습니다.</p>')+'</div>';
+  var fold=function(id,title,rows,mode,note,open){return rows.length?'<details class="cal-fold" id="'+id+'"'+(open?' open':'')+'><summary><b>'+title+' '+rows.length+'건</b>'+(note?' <small class="muted">'+note+'</small>':'')+'</summary>'+tbl(rows,mode)+'</details>':'';};
+  h+=fold('cf-exp','만료된 계약',exp,'exp','재계약 공개 누락 확인')+fold('cf-off','알림 끈 계약',off,'off','할 일에 넣지 않는 계약')+fold('cf-gone','정리한 계약',gone,'gone','더 이상 안 하는 계약');
+  return h+'<p class="muted" style="margin:.5rem 0 0;font-size:.85rem">준비 일정(만료 90·60·30일 전, 주택관리업자는 150·90·30일 전)은 실무 권장입니다. 실제 입찰 일정과 법정 기한은 입찰·계약 메뉴에서 공고일을 넣으면 계산됩니다. K-apt 금액은 단지마다 월 금액 또는 총액으로 적혀 있습니다.</p></section>';
 }
 function calConPull(){
   var code=kcode(),msg=$('#cal-conmsg');
@@ -5631,6 +5643,9 @@ function calAct(act,a){
   if(act==='calconed'){var k=a.dataset.k,el=document.getElementById('ce-'+k.replace(/[^\w가-힣]/g,'_')),v=el&&el.value;if(!/^\d{4}-\d\d-\d\d$/.test(v||'')){toast('날짜를 골라 주세요.');return true;}c.conEd=c.conEd||{};c.conEd[k]=v;saveNow();calPaint();toast('만료일을 '+v+'로 고쳤습니다.');return true;}
   if(act==='calconedx'){if(c.conEd)delete c.conEd[a.dataset.k];saveNow();calPaint();return true;}
   if(act==='calconon'){if(a.checked)delete c.conOff[a.dataset.k];else c.conOff[a.dataset.k]=1;saveNow();return true;}
+  if(act==='calcontog'){var kk=a.dataset.k;if(c.conOff[kk])delete c.conOff[kk];else c.conOff[kk]=1;saveNow();calPaint();toast(c.conOff[kk]?'알림을 껐습니다. 아래 "알림 끈 계약"에 있습니다.':'알림을 켰습니다. 준비 일정이 할 일에 들어갑니다.');return true;}
+  if(act==='calcongone'){c.conGone=c.conGone||{};c.conGone[a.dataset.k]=1;saveNow();calPaint();toast('목록에서 정리했습니다. 아래 "정리한 계약"에서 되살릴 수 있습니다.');return true;}
+  if(act==='calconback'){if(c.conGone)delete c.conGone[a.dataset.k];saveNow();calPaint();toast('다시 목록에 넣었습니다.');return true;}
   if(act==='calset'){c.ui.v='set';saveNow();calPaint();return true;}
   if(act==='calcuadd'){c.custom.push({name:'',cyc:'',last:'',law:''});saveNow();calPaint();return true;}
   if(act==='calcudel'){c.custom.splice(+a.dataset.i,1);saveNow();calPaint();return true;}
