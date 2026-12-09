@@ -2249,7 +2249,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.29.0';
+var APP_VER='1.29.1';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5187,7 +5187,9 @@ function eSched(){
   row('end','현 동별 대표자 임기 만료',e.end,'','영 제13조제1항','새 임기 '+dW(start)+'부터 2년');
   var off=e.offDate||BD.nextWork(BD.add(start,eRule('off')-1),true);
   row('offcall','임원 선출 회의 소집 통지',BD.prevWork(BD.add(off,-5),true),'선거관리위원회','관리규약','회의 5일 전까지 (규약 확인)');
-  row('off','임원(회장·감사·이사) 선출',off,'새 선거관리위원회','영 제12조');
+  var OF=eOfficer(),dir=OF.pres==='직선'||OF.aud==='직선',dl=[OF.pres==='직선'?'회장':'',OF.aud==='직선'?'감사':''].filter(Boolean).join('·');
+  if(dir)row('off',dl+' 직접선거 · 나머지 임원 선출',off,'새 선거관리위원회','영 제12조제2항',dl+'는 후보 등록·투표 일정을 따로 공고 (전체 입주자등 10분의 1 이상 투표)');
+  else row('off','임원(회장·감사·이사) 선출 — 입주자대표회의 회의',off,'입주자대표회의','영 제12조제2항, 관리규약','구성원 과반수 찬성 (500세대 미만, 규약에서 정한 경우)');
   row('report','입주자대표회의 구성 신고 (시·군·구)',BD.add(off,30),'입대의 회장','법 제19조제1항, 영 제21조','구성된 날부터 30일 이내 — 이날까지');
   // 공휴일이 투표 기간에 끼는지
   var x=vs;while(x&&BD.diff(x,ve)>=0){if(BD.holi(x)){W.push('투표 기간에 휴일('+BD.holi(x)+', '+dWs(x)+')이 끼어 투표가 길어집니다. 주민이 집을 비우는 연휴라면 투표 시작일을 연휴 뒤로 옮기는 것을 검토하세요.');break;}x=BD.add(x,1);}
@@ -5336,7 +5338,7 @@ function eComBlocks(S){
   b.push(KV(rows,[2300,6772]));
   b.push(P('※ 위원으로 위촉된 사람은 동별 대표자 후보가 될 수 없습니다(영 제11조제4항제2호).',{sz:19,co:'555555',sp:[120,0,0]}));
   b.push(P(dShort(get('rec')),{al:'center',sz:23,sp:[400,160,0]}));
-  b.push(P(orgName()+' 회장',{al:'center',b:1,sz:30,sp:[200,0,0]}));
+  b.push(P(state.complex.name+' '+state.complex.council+' 회장',{al:'center',b:1,sz:30,sp:[200,0,0]}));
   return b;
 }
 function eStdBlocks(){
@@ -5890,18 +5892,18 @@ function weekCard(){
   var cal=B.late.concat(B.now,B.soon).filter(function(x){return x.st==='late'||(x.due&&x.due<=t7);}).sort(function(a,b){return String(a.due).localeCompare(String(b.due));});
   var extra=[];
   if(!isDemo()&&hasData()&&!AF.ok){var d=bkDays();if(d===null||d>=14)extra.push({t:'자료 백업하기',sub:d===null?'아직 백업한 적이 없습니다. 컴퓨터를 바꾸면 자료가 옮겨지지 않습니다.':d+'일 전에 마지막으로 백업했습니다.',btn:afSupported()?'<button type="button" class="btn sm" data-act="hmafconn">자동 저장 켜기</button>':'<button type="button" class="btn sm" data-act="export">내보내기</button>',warn:1});}
-  if(m.date&&m.date>=t&&m.date<=addDays(t,10)){var left=Math.round((parseIso(m.date).t-parseIso(t).t)/864e5);extra.push({t:'입주자대표회의 '+(left?'D-'+left:'오늘')+' ('+dShort(m.date)+')',sub:'안건 '+state.agendas.length+'건 · 개최공고·회의록 양식 확인',btn:'<button type="button" class="btn ghost sm" data-go="agenda">열기</button>'});}
+  if(m.date&&m.date>=t&&m.date<=addDays(t,10)){var left=Math.round((parseIso(m.date).t-parseIso(t).t)/864e5);extra.push({t:'입주자대표회의 '+(left?'D-'+left:'오늘')+' ('+hShort(m.date)+')',sub:'안건 '+state.agendas.length+'건 · 개최공고·회의록 양식 확인',btn:'<button type="button" class="btn ghost sm" data-go="agenda">열기</button>'});}
   if(B.need.length)extra.push({t:'날짜를 넣어야 계산되는 법정 업무 '+B.need.length+'개',sub:B.need.slice(0,3).map(function(x){return x.t;}).join(', ')+(B.need.length>3?' 외':''),btn:'<button type="button" class="btn ghost sm" data-act="hmcalset">날짜 넣기</button>'});
   var more=Math.max(0,cal.length+extra.length-8);cal=cal.slice(0,Math.max(0,8-extra.length));
   var n=cal.length+extra.length;
-  var h='<section class="card wk"><h2>이번 주 할 일 <small>'+dShort(t)+' ~ '+dShort(t7)+'</small></h2>';
+  var h='<section class="card wk"><h2>이번 주 할 일 <small>'+hShort(t)+' ~ '+hShort(t7)+'</small></h2>';
   if(!n)h+='<p class="muted" style="margin:0">이번 주 기한인 일이 없습니다. 다음 달 일정은 업무달력에서 미리 보세요.</p>';
   else h+='<ul class="chk">'+extra.map(function(x){return '<li class="'+(x.warn?'warn':'')+'" style="align-items:flex-start;gap:.6rem;flex-wrap:wrap"><b>'+(x.warn?'!':'·')+'</b><span style="flex:1;min-width:12rem"><b>'+esc(x.t)+'</b><br><small class="muted">'+esc(x.sub)+'</small></span><span class="row" style="gap:.3rem;flex:none;margin-left:auto">'+x.btn+'</span></li>';}).join('')+
     cal.map(function(x){return calRow(x,false);}).join('')+'</ul>'+(more?'<p class="muted" style="margin:.4rem 0 0">외 '+more+'개는 업무달력에서 보세요.</p>':'');
   h+='<p style="margin:.7rem 0 0"><span class="tag soon">지난 기한 '+B.late.length+'</span> <span class="tag on">이번 달 '+B.now.length+'</span> <span class="tag link">30일 안 '+B.soon.length+'</span> <button type="button" class="btn ghost sm" data-go="cal" style="margin-left:.3rem">업무달력 전체 보기</button></p></section>';
   return h;
 }
-function dShort(iso){var p=parseIso(iso);return p?p.m+'. '+p.d+'.':'';}
+function hShort(iso){var p=parseIso(iso);return p?p.m+'. '+p.d+'.':'';}
 
 /* ── 예시 단지 ── */
 function demoState(){
