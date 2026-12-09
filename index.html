@@ -865,6 +865,10 @@ var BD = (function () {
       if (!out.sui.length) out.notes.push({ bad: 1, t: '수의계약 사유(별표 2)를 골라야 합니다. 사유가 없으면 경쟁입찰입니다.' });
       out.suiBad.forEach(function (x) { out.notes.push({ bad: 1, t: '별표 2 제' + x.n + '호는 이 사업에 맞지 않습니다: ' + x.why + '.' }); });
       out.need.push(k.g === '관리업자' ? '입주자대표회의 의결로 제안하고, 전체 입주자등 과반수의 동의를 받습니다(지침 제4조제5항 단서, 법 제7조제1항제1호의2).' : '수의계약 전에 계약상대자 선정, 계약 조건 등 중요 사항을 입주자대표회의에서 의결합니다(지침 제4조제5항).');
+      if (out.sui.indexOf(9) >= 0 && k.id !== 'guard' && k.id !== 'clean') {
+        var late = b.conDate && b.conDate >= '2027-01-01';
+        out.notes.push({ bad: late ? 1 : 0, t: (late ? '주의: 계약일이 2027. 1. 1. 이후입니다. ' : '알림: ') + '국토교통부가 행정예고(2026. 9. 3.)한 선정지침 전부개정안은 2027. 1. 1. 시행 예정이며, 경비·청소 용역을 뺀 "기존 사업자 재계약"을 수의계약 대상에서 삭제합니다. 최종 고시와 경과조치(부칙)를 확인하고, 현행 지침으로 재계약하려면 의결과 계약을 시행일 전에 끝내세요.' });
+      }
       if (out.sui.indexOf(9) >= 0) out.need.push('기존 사업자의 사업수행실적을 관리규약에서 정한 절차에 따라 평가합니다. 규약에 입주자등 이의신청(예: 10분의 1 이상) 절차가 있으면 그 결과도 확인하세요(별표 2 제9호).');
       if (out.sui.indexOf(6) >= 0) out.need.push('2인 이상의 견적서를 받아 둡니다. 같은 목적의 공사·용역을 시기나 물량으로 나눠 계약하면 안 됩니다(별표 2 제6호).');
       if (out.sui.indexOf(10) >= 0) out.need.push('긴급 조치 후 입주자대표회의에 보고합니다(선조치 후보고, 별표 2 제10호).');
@@ -1479,6 +1483,9 @@ var CAL = (function () {
     { id: 'septic', g: '위생', t: '정화조 내부청소 (연)', law: '하수도법 시행규칙 제33조제1항제2호', how: '연 1회 이상. 공공하수처리구역이라 정화조가 없으면 해당 없음.', kind: 'last' },
     { id: 'disinf', g: '위생', t: '소독 (300세대 이상 공동주택)', law: '감염병예방법 시행규칙 제36조제4항·별표 7', how: '4월~9월은 3개월에 1회 이상, 10월~3월은 6개월에 1회 이상.' },
     { id: 'risk', g: '노무·안전', t: '위험성평가 정기평가', law: '사업장 위험성평가에 관한 지침(고용노동부고시 제2026-73호) 제14조', how: '매년 1회 이상. 매월 근로자 참여 평가 등 상시평가(제16조)를 하면 정기평가를 한 것으로 봅니다.', kind: 'last' },
+    { id: 'fireTrain', g: '소방', t: '소방훈련·교육 (연 1회)', law: '화재예방법 제37조·시행규칙 제36조', how: '근무자 등에게 연 1회 이상. 결과는 별지 제28호서식 소방훈련·교육 실시 결과 기록부에 적어 2년간 보관합니다.', kind: 'last' },
+    { id: 'elevSelf', g: '시설 안전', t: '승강기 자체점검 (월)', law: '승강기 안전관리법 제31조제1항', how: '월 1회 이상 자체점검하고 결과를 승강기안전종합정보망에 입력합니다(유지관리업체가 대행 가능). 입력됐는지 확인하세요.' },
+    { id: 'eduMem', g: '입주자대표회의', t: '입대의 구성원 운영·윤리교육 (연 4시간)', law: '공동주택관리법 제17조·시행령 제18조제2항', how: '동별 대표자는 매년 4시간을 이수해야 합니다. 시·군·구 교육 공지를 안내하고 미이수자를 챙기세요.' },
     { id: 'ltm', g: '장기수선', t: '장기수선계획 정기검토 (3년)', law: '공동주택관리법 제29조제2항', how: '3년마다 검토하고 그 내용을 기록·보관.' }
   ];
   function def(id) { for (var i = 0; i < DEF.length; i++) if (DEF[i].id === id) return DEF[i]; return null; }
@@ -1509,6 +1516,7 @@ var CAL = (function () {
     for (var y = f.y - 1; y <= t.y + 1; y++) for (var m = 1; m <= 12; m++) {
       push('disclose', eom(y, m + 1), m + '월분 관리비등 공개');
       if (on(c, 'tankM')) push('tankM', eom(y, m), '저수조 위생상태 점검 (' + m + '월)');
+      if (on(c, 'elev')) push('elevSelf', eom(y, m), '승강기 자체점검 입력 확인 (' + m + '월)');
     }
     for (y = f.y - 1; y <= t.y + 1; y++) {
       // 회계연도: fy월 1일 시작
@@ -1544,6 +1552,8 @@ var CAL = (function () {
     cyc('water', 12, L.water);
     cyc('septic', 12, L.septic);
     cyc('risk', 12, L.risk);
+    cyc('fireTrain', 12, L.fireTrain);
+    for (var yy = f.y; yy <= t.y; yy++) push('eduMem', yy + '-11-30', '입대의 구성원 운영·윤리교육 이수 확인 (' + yy + '년, 연 4시간)');
     (c.custom || []).forEach(function (x, i) {
       if (!x.name || !+x.cyc) return;
       if (!x.last) { out.push({ id: 'cu' + i, key: 'cu' + i + '@?', due: '', t: x.name, g: '직접 추가', law: x.law || '', how: '', kind: 'last', need: 1, cu: i }); return; }
@@ -2239,7 +2249,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.28.3';
+var APP_VER='1.29.0';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5185,7 +5195,7 @@ function eSched(){
 }
 function eOfficer(){
   var u=eUnits(),e=EQ(),big=u>=500;
-  var pres=e.pres||(big?'직선':'입대의'),aud=e.audit||(big?'직선':'입대의');
+  var pres=big?'직선':(e.pres||'직선'),aud=big?'직선':(e.audit||'직선');
   return {big:big,pres:pres,aud:aud,
     presT:pres==='직선'?'입주자등 직접선거 — 후보 2명 이상: 전체 입주자등 10분의 1 이상 투표, 최다득표자 / 1명: 10분의 1 이상 투표, 투표자 과반수 찬성'+(u?' (전체 '+u+'세대 기준 '+Math.ceil(u/10)+'세대 이상 투표)':''):'입주자대표회의 구성원 과반수 찬성 (500세대 미만으로 관리규약에서 정한 경우, 영 제12조제2항제1호라목2))',
     audT:aud==='직선'?'입주자등 직접선거 — 전체 입주자등 10분의 1 이상 투표, 다득표자 순 (후보가 필요인원 이하이면 후보별 투표자 과반수 찬성)':'입주자대표회의 구성원 과반수 찬성 (500세대 미만으로 관리규약에서 정한 경우, 영 제12조제2항제2호라목2))'};
@@ -5218,11 +5228,16 @@ function renderElect(v){
     F('감사 인원','elect.auditN',e.auditN,{hint:'2명 이상 (영 제12조제1항)'})+F('이사 인원','elect.dirN',e.dirN,{hint:'1명 이상'})+
   '</div><p class="muted" style="margin:.5rem 0 0;font-size:.85rem">'+(O.big?'500세대 이상은 회장·감사를 입주자등이 직접 뽑습니다(영 제12조제2항).':'500세대 미만은 관리규약으로 정하면 회장·감사를 입주자대표회의에서 뽑을 수 있습니다(영 제12조제2항 라목2)). 우리 규약을 확인하세요.')+'</p></section>'+
   '<section class="card"><h2>⑤ 후보 등록 서류 <small>공고문에 들어갑니다</small></h2>'+F('제출 서류 (한 줄에 하나)','elect.docs',e.docs,{area:1,rows:6,wide:1,ph:E_DOCS.join('\n'),hint:'비우면 회색 글씨의 기본 목록을 씁니다. 규약 서식 번호에 맞게 고치세요.'})+'</section>'+
+  '<section class="card"><h2>⑥ 2·3차 공고 회차 계산 <small>후보가 없는 선거구</small></h2><div class="grid2">'+
+    F('1차 선출공고일','elect.n1',e.n1||'',{type:'date',hint:'비우면 일정표의 1차 공고일을 씁니다.'})+
+    F('2차 선출공고일 (했다면)','elect.n2',e.n2||'',{type:'date',hint:'2차를 하지 않았으면 비워 두세요.'})+
+  '</div><div id="el-round" style="margin-top:.5rem"></div></section>'+
+  '<section class="card"><h2>⑦ 동별 대표자 임기 이력 <small>중임 여부 자동 판정</small></h2><p class="muted" style="font-size:.85rem;margin:0 0 .5rem">출마 예정자(현 동대표 포함)의 지난 임기를 한 줄에 하나씩 넣으세요. 보궐·재선거로 맡은 임기가 6개월 미만이면 횟수에서 뺍니다(영 제13조제2항).</p><div id="el-hist"></div><div class="row" style="margin-top:.5rem"><button type="button" class="btn ghost sm" data-act="elhadd">임기 추가</button></div></section>'+
   '</div><div>'+
-    '<div class="pv-tabs" id="eltabs" role="group" aria-label="서류 종류">'+[['plan','일정표'],['notice','선출공고'],['com','선관위원 모집공고'],['std','당선 기준표'],['check','점검']].map(function(x){return '<button type="button" data-edoc="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<div class="pv-tabs" id="eltabs" role="group" aria-label="서류 종류">'+[['plan','일정표'],['notice','선출공고'],['com','선관위원 모집공고'],['std','당선 기준표'],['term','회차·중임'],['check','점검']].map(function(x){return '<button type="button" data-edoc="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     '<div id="elbar" class="pv-bar"></div><div id="elpv"></div>'+
   '</div></div>';
-  paintERows();refreshElect(true);
+  paintERows();paintEHist();refreshElect(true);
 }
 var E_DOCS=['후보 등록 신청서 (반명함 사진 부착) 1부','결격사유 확인서 및 범죄경력 확인 동의서 각 1부','관리비 등 완납 확인서 (관리주체 발급) 1부','등기사항증명서 (공고일 이후 발행) 1부 — 사용자는 임대차계약서 사본','주민등록등본 (공고일 이후 발행) 1부','가족관계증명서·위임장 각 1부 — 소유자의 배우자나 직계존비속이 출마하는 경우','선거홍보용 사진과 약력','개인정보 수집·이용·제공 동의서 1부'];
 function paintERows(){var e=EQ(),box=$('#el-rows');if(!box)return;
@@ -5235,7 +5250,7 @@ var elT=null;
 function refreshElect(now){
   if(tab!=='elect')return;clearTimeout(elT);
   elT=setTimeout(function(){
-    var e=EQ(),kind=e.ui.doc,S=eSched();eSum();
+    var e=EQ(),kind=e.ui.doc,S=eSched();eSum();eRoundPaint(S);eHistSum();
     $$('#eltabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.edoc===kind));});
     var bar=$('#elbar'),pv=$('#elpv');
     if(kind==='check'){bar.innerHTML='';pv.innerHTML='<ul class="chk">'+eChecks(S).map(function(c){return '<li class="'+(c.ok?'ok':'warn')+'"><b>'+(c.ok?'✓':'!')+'</b><span>'+esc(c.t)+'</span></li>';}).join('')+'</ul>';return;}
@@ -5248,6 +5263,7 @@ function eDoc(kind,S){
   if(kind==='notice')return {blocks:eNoticeBlocks(S),opt:{border:1},name:'동별대표자_선출공고'};
   if(kind==='com')return {blocks:eComBlocks(S),opt:{border:1},name:'선거관리위원_모집공고'};
   if(kind==='std')return {blocks:eStdBlocks(),opt:{},name:'당선기준표'};
+  if(kind==='term')return {blocks:eTermBlocks(S),opt:{},name:'공고회차_중임확인'};
   return {blocks:ePlanBlocks(S),opt:{},name:'선거일정표'};
 }
 function eTerm(S){var e=EQ();return S.start?dW(S.start)+' ~ '+dW(BD.add(BD.addMonth(S.start,24),-1)):'(임기)';}
@@ -5327,13 +5343,53 @@ function eStdBlocks(){
   var e=EQ(),apt=state.complex.name,b=[],O=eOfficer(),u=eUnits();
   b.push(P(apt+' 선거구별 당선 기준표',{al:'center',b:1,sz:30,sp:[0,60,0]}));
   b.push(P('공동주택관리법 시행령 제11조제1항 · 제12조제2항',{al:'center',sz:19,co:'555555',sp:[0,200,0]}));
-  var t=[{c:['선거구','세대수','과반수 투표 (필요 세대)','후보 1명일 때 당선'].map(function(x){return {t:x,b:1,f:'E7E6E6',al:'c',sz:19};}),hd:1}];
-  e.rows.forEach(function(r){var n=parseInt(r.u,10)||0,h=n?Math.floor(n/2)+1:0;t.push({c:[{t:r.n,al:'c',sz:19},{t:n?n+'세대':'',al:'c',sz:19},{t:h?h+'세대 이상 투표':'',al:'c',sz:19,b:1},{t:h?'투표자 과반수 찬성':'',al:'c',sz:19}]});});
-  b.push({k:'t',w:[2000,1800,2800,2472],c:1,rows:t});
+  var t=[{c:['선거구','세대수','투표 성립 (과반수 투표)','후보 1명일 때 당선','중임자 당선 (3차 공고)'].map(function(x){return {t:x,b:1,f:'E7E6E6',al:'c',sz:18};}),hd:1}];
+  e.rows.forEach(function(r){var n=parseInt(r.u,10)||0,h=n?Math.floor(n/2)+1:0;t.push({c:[{t:r.n,al:'c',sz:19},{t:n?n+'세대':'',al:'c',sz:19},{t:h?h+'세대 이상 투표':'',al:'c',sz:19,b:1},{t:h?'투표자 과반수 찬성\n('+h+'명 투표 시 '+(Math.floor(h/2)+1)+'표)':'',al:'c',sz:18},{t:h?'찬성 '+h+'표 이상\n(투표율 무관)':'',al:'c',sz:18,b:1}]});});
+  b.push({k:'t',w:[1700,1300,2100,2072,1900],c:1,rows:t});
+  b.push(P('※ 중임자는 해당 선거구 입주자등 과반수의 찬성이 있어야 당선됩니다(영 제13조제3항). 투표자의 과반수가 아니라 선거구 전체 세대의 과반수입니다.',{sz:18,co:'C00000',sp:[100,0,0]}));
   b.push(P('※ 후보 2명 이상: 과반수 투표 후 최다득표자 당선. "입주자등"은 세대 단위로 계산하는 것이 일반적이나, 우리 규약의 산정 기준을 확인하세요.',{sz:18,co:'555555',sp:[100,0,0]}));
   b.push(P('입주자대표회의 임원',{b:1,sz:22,sp:[300,80,0]}));
   b.push(KV([['회장 (1명)',O.presT],['감사 ('+(e.auditN||'2')+'명)',O.audT],['이사 ('+(e.dirN||'1')+'명)','입주자대표회의 구성원 과반수 투표 — 후보가 필요인원보다 많으면 다득표자 순, 같거나 적으면 후보별 투표자 과반수 찬성. 규약에서 입주자대표회의 정원과 임원 정원을 같게 정했으면 회장·감사 선출 후 남은 동별 대표자가 이사가 됩니다(영 제12조제2항제3호).']],[2000,7072]));
   b.push(P('※ 사용자인 동별 대표자는 회장이 될 수 없습니다. 다만, 입주자인 동별 대표자 중 회장 후보가 없고 선출 전에 전체 입주자 과반수의 서면동의를 얻으면 가능합니다(법 제14조제7항).',{sz:18,co:'555555',sp:[100,0,0]}));
+  return b;
+}
+function eRound(S){
+  var e=EQ(),get=function(k){return (S.rows.filter(function(r){return r.k===k;})[0]||{}).d;};
+  var n1=e.n1||get('notice'),n2=e.n2,o={n1:n1,n2:n2,lines:[]};
+  if(!n1){o.lines.push({ok:false,t:'1차 선출공고일을 넣으면 2차·3차 공고 기한을 계산합니다.'});return o;}
+  o.d2=BD.addMonth(n1,2);
+  o.lines.push({ok:true,t:'1차 공고 '+dWs(n1)+' → 2차 공고는 '+dWs(o.d2)+'까지 해야 2회째로 셉니다.'});
+  if(n2){
+    var in2=BD.diff(n2,o.d2)>=0&&BD.diff(n1,n2)>0;
+    if(!in2){o.lines.push({ok:false,t:'2차 공고 '+dWs(n2)+'는 1차 공고일부터 2개월을 넘겼거나 1차보다 빠릅니다. 이 공고는 다시 1회째로 셉니다.'});o.reset=1;}
+    else{o.d3=BD.addMonth(n2,2);o.lines.push({ok:true,t:'2차 공고 '+dWs(n2)+' 인정 → 3차 공고는 '+dWs(o.d3)+'까지. 3차 공고부터 사용자(세입자)와 중임자도 후보 등록 가능.'});}
+  }else o.lines.push({ok:true,t:'2차 공고를 했다면 날짜를 넣으세요. 3차 공고 기한을 알려 드립니다.'});
+  o.lines.push({ok:true,t:'3차 공고에 입주자 후보(사용자 출마 시) 또는 중임하지 않은 후보(중임자 출마 시)가 등록하면 사용자·중임자는 자격을 잃습니다(영 제11조제2항, 제13조제3항).'});
+  return o;
+}
+function eRoundPaint(S){var box=$('#el-round');if(!box)return;var o=eRound(S);box.innerHTML='<ul class="chk">'+o.lines.map(function(c){return '<li class="'+(c.ok?'ok':'warn')+'"><b>'+(c.ok?'✓':'!')+'</b><span>'+esc(c.t)+'</span></li>';}).join('')+'</ul>';}
+function eShort(r){return !!(r.s&&r.t&&BD.diff(BD.add(r.t,1),BD.addMonth(r.s,6))>0);}
+function eHist(){
+  var e=EQ(),by={},order=[];(e.hist||[]).forEach(function(r){var k=(r.nm||'').trim();if(!k)return;if(!by[k]){by[k]={nm:k,dist:r.dist||'',terms:[],cnt:0};order.push(k);}var cnt=!(r.bo&&eShort(r));by[k].terms.push({s:r.s,t:r.t,bo:!!r.bo,cnt:cnt});if(cnt)by[k].cnt++;if(r.dist)by[k].dist=r.dist;});
+  return order.map(function(k){var x=by[k];x.st=x.cnt===0?'처음 출마 (제한 없음)':x.cnt===1?'한 번 더 가능 (당선되면 중임)':'중임 완료 — 2회 공고에도 후보가 없을 때 3차 공고부터 출마, 선거구 입주자등 과반수 찬성 필요';x.lim=x.cnt>=2;return x;});
+}
+function paintEHist(){var e=EQ(),box=$('#el-hist');if(!box)return;if(!e.hist)e.hist=[];
+  box.innerHTML='<div style="overflow-x:auto"><table class="kt"><thead><tr><th>이름</th><th>선거구</th><th>임기 시작</th><th>임기 끝</th><th>보궐·재선거</th><th></th></tr></thead><tbody>'+e.hist.map(function(r,i){
+    return '<tr><td><input type="text" data-bind="elect.hist.'+i+'.nm" value="'+esc(r.nm||'')+'" style="width:5.5rem"></td><td><input type="text" data-bind="elect.hist.'+i+'.dist" value="'+esc(r.dist||'')+'" style="width:5.5rem"></td><td><input type="date" data-bind="elect.hist.'+i+'.s" value="'+esc(r.s||'')+'"></td><td><input type="date" data-bind="elect.hist.'+i+'.t" value="'+esc(r.t||'')+'"></td><td style="text-align:center"><input type="checkbox" data-bind="elect.hist.'+i+'.bo"'+(r.bo?' checked':'')+' aria-label="보궐·재선거"></td><td><button type="button" class="btn ghost sm" data-act="elhdel" data-i="'+i+'" aria-label="이 줄 삭제">삭제</button></td></tr>';}).join('')+'</tbody></table></div><div id="el-hsum" style="margin-top:.4rem"></div>';
+  eHistSum();}
+function eHistSum(){var el=$('#el-hsum');if(!el)return;var H=eHist();el.innerHTML=H.length?'<ul class="chk">'+H.map(function(x){return '<li class="'+(x.lim?'warn':'ok')+'"><b>'+(x.lim?'!':'✓')+'</b><span>'+esc(x.nm+(x.dist?' ('+x.dist+')':'')+': 산입 '+x.cnt+'회 — '+x.st)+'</span></li>';}).join('')+'</ul>':'<p class="muted" style="font-size:.85rem;margin:0">이름과 임기를 넣으면 중임 여부를 알려 드립니다.</p>';}
+function eTermBlocks(S){
+  var e=EQ(),apt=state.complex.name,b=[],o=eRound(S),H=eHist();
+  b.push(P(apt+' 선출공고 회차 · 동별 대표자 중임 확인표',{al:'center',b:1,sz:28,sp:[0,60,0]}));
+  b.push(P('공동주택관리법 시행령 제11조제2항 · 제13조제2항·제3항',{al:'center',sz:19,co:'555555',sp:[0,200,0]}));
+  b.push(P('1. 선출공고 회차',{b:1,sz:22,sp:[100,80,0]}));
+  b.push(KV([['1차 공고일',o.n1?dW(o.n1):''],['2차 공고 기한',o.d2?dW(o.d2)+'까지':''],['2차 공고일',o.n2?dW(o.n2)+(o.reset?' (기한 초과 — 1회째로 다시 셈)':''):'(하지 않음)'],['3차 공고 기한',o.d3?dW(o.d3)+'까지':'']]));
+  b.push(P('※ "직전 선출공고일부터 2개월 이내"에 한 공고만 회차로 셉니다. 기한은 민법의 초일 불산입 원칙으로 계산했습니다(공고일 다음 날부터 2개월).',{sz:18,co:'555555',sp:[80,0,0]}));
+  b.push(P('2. 동별 대표자 임기 이력과 중임 여부',{b:1,sz:22,sp:[240,80,0]}));
+  var t=[{c:['이름','선거구','임기','보궐','산입','판정'].map(function(x){return {t:x,b:1,f:'E7E6E6',al:'c',sz:18};}),hd:1}];
+  H.forEach(function(x){x.terms.forEach(function(tm,j){t.push({c:[{t:j?'':x.nm,al:'c',sz:18},{t:j?'':x.dist,al:'c',sz:18},{t:(tm.s?dW(tm.s):'')+' ~ '+(tm.t?dW(tm.t):''),al:'c',sz:17},{t:tm.bo?'○':'',al:'c',sz:18},{t:tm.cnt?'1회':'제외',al:'c',sz:18},{t:j?'':'산입 '+x.cnt+'회\n'+x.st,al:'l',sz:17}]});});});
+  if(H.length)b.push({k:'t',w:[1200,1200,2300,700,800,2872],c:1,rows:t});else b.push(P('(입력한 임기 이력이 없습니다)',{sz:19,co:'777777'}));
+  b.push(P('※ 동별 대표자는 한 번만 중임할 수 있고, 보궐·재선거로 선출된 임기가 6개월 미만이면 횟수에 넣지 않습니다(영 제13조제2항). 이미 중임한 사람은 2회 공고에도 후보가 없는 선거구에서 직전 공고일부터 2개월 이내에 하는 공고부터 출마할 수 있고, 선거구 입주자등 과반수 찬성으로 당선됩니다(영 제13조제3항).',{sz:18,co:'555555',sp:[100,0,0]}));
   return b;
 }
 function eChecks(S){
@@ -5351,6 +5407,8 @@ function eChecks(S){
 }
 function elAct(act,a){
   var e=EQ();
+  if(act==='elhadd'){if(!e.hist)e.hist=[];e.hist.push({nm:'',dist:'',s:'',t:'',bo:false});saveNow();paintEHist();refreshElect();return true;}
+  if(act==='elhdel'){e.hist.splice(+a.dataset.i,1);saveNow();paintEHist();refreshElect();return true;}
   if(act==='eladd'){e.rows.push({n:'제'+(e.rows.length+1)+'선거구',r:'',u:'',q:'1'});saveNow();paintERows();refreshElect();return true;}
   if(act==='eldel'){e.rows.splice(+a.dataset.i,1);saveNow();paintERows();refreshElect();return true;}
   if(act==='eldocx'){var S=eSched(),d=eDoc(a.dataset.kind,S);makeDocx(d.blocks,d.opt).then(function(blob){return saveFile(d.name+'_'+state.complex.name+'.docx',blob);}).catch(function(){toast('문서를 만들지 못했습니다.');});return true;}
@@ -5456,7 +5514,7 @@ function paintRisk(){
 }
 
 /* ═════════ 업무달력 ═════════ */
-function calDefault(){return {fy:'1',have:{elev:true,play:true,tank:true,septic:false,fireFull:true,disinf:false},fireMonth:'',elevYear:'',last:{elev:'',play:'',water:'',septic:'',risk:''},custom:[],done:{},auditSkip:false,cons:[],conAt:'',conOff:{},ui:{v:'now'}};}
+function calDefault(){return {fy:'1',have:{elev:true,play:true,tank:true,septic:false,fireFull:true,disinf:false},fireMonth:'',elevYear:'',last:{elev:'',play:'',water:'',septic:'',risk:'',fireTrain:''},custom:[],done:{},auditSkip:false,cons:[],conAt:'',conOff:{},ui:{v:'now'}};}
 function CQ(){if(!state.cal||!state.cal.last)state.cal=merge(calDefault(),state.cal||{});if(!state.cal.since){var t=calToday();state.cal.since=t.slice(0,8)+'01';}return state.cal;}
 function calToday(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
 /* 다른 메뉴에 들어 있는 날짜를 달력으로 가져온다 */
@@ -5547,6 +5605,7 @@ function calSetHtml(){
       F('직전 수돗물 수질검사일','cal.last.water',L.water,{type:'date',hint:'다음 검사는 1년 뒤 그달 말일까지'})+
       F('직전 정화조 청소일','cal.last.septic',L.septic,{type:'date'})+
       F('직전 위험성평가(정기) 실시일','cal.last.risk',L.risk,{type:'date',hint:'위험성평가 메뉴의 상시평가를 매달 하면 정기평가로 봅니다.'})+
+      F('직전 소방훈련·교육 실시일','cal.last.fireTrain',L.fireTrain,{type:'date',hint:'연 1회 이상, 기록부 2년 보관'})+
     '</div></section>'+
     '<section class="card"><h2>직접 추가 <small>전기 정기검사, 기계식주차장 검사, 보험 갱신 등</small></h2>'+
       (c.custom.length?'<ul class="chk">'+c.custom.map(function(x,i){return '<li style="flex-wrap:wrap;gap:.4rem"><span style="flex:1;min-width:10rem" class="grid2">'+
@@ -5634,7 +5693,7 @@ function calAct(act,a){
   var c=CQ();
   if(act==='caldone'){var k=a.dataset.key,id=a.dataset.id,t=calToday();
     if(a.dataset.cu!=null){var x=c.custom[+a.dataset.cu];if(x)x.last=t;}
-    else if(/^(elev|play|water|septic|risk)$/.test(id))c.last[id]=t;
+    else if(/^(elev|play|water|septic|risk|fireTrain)$/.test(id))c.last[id]=t;
     else c.done[k]=t;
     saveNow();calRefresh();toast('완료로 표시했습니다('+t+').'+(c.last[id]===t?' 다음 기한을 오늘부터 다시 계산했습니다.':''));return true;}
   if(act==='calundo'){delete c.done[a.dataset.key];saveNow();calRefresh();return true;}
