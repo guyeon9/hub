@@ -2249,7 +2249,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.29.1';
+var APP_VER='1.30.0';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5143,8 +5143,8 @@ function bdAct(act,a){
 function electDefault(){return {end:'',rows:[{n:'제1선거구',r:'',u:'',q:'1'}],ncom:'',
   rule:{notice:'60',gap:'5',reg:'3',rgap:'7',vgap:'5',vote:'5',call:'5',rec:'7',recEnd:'30',recDays:'4',off:'5'},
   noticeDate:'',voteStart:'',offDate:'',evote:true,place:'관리사무소',hours:'09:00~18:00',noticeNo:'',
-  pres:'',audit:'',auditN:'2',dirN:'1',docs:'',ui:{doc:'plan'}};}
-function EQ(){if(!state.elect||!state.elect.rule)state.elect=merge(electDefault(),state.elect||{});return state.elect;}
+  pres:'',audit:'',auditN:'2',dirN:'1',docs:'',ui:{doc:'guide',gm:'p'},gdone:{},bo:{date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''}};}
+function EQ(){if(!state.elect||!state.elect.rule)state.elect=merge(electDefault(),state.elect||{});var e=state.elect;if(!e.gdone)e.gdone={};if(!e.bo)e.bo={date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''};if(!e.ui)e.ui={doc:'guide'};return e;}
 function eUnits(){return parseInt(state.complex.units,10)||0;}
 function eRule(k){return parseInt(EQ().rule[k],10)||0;}
 function wdAdd(s,n){var x=s,c=0;if(!x)return '';while(c<n){x=BD.add(x,1);if(BD.isWork(x))c++;}return x;}
@@ -5235,8 +5235,14 @@ function renderElect(v){
     F('2차 선출공고일 (했다면)','elect.n2',e.n2||'',{type:'date',hint:'2차를 하지 않았으면 비워 두세요.'})+
   '</div><div id="el-round" style="margin-top:.5rem"></div></section>'+
   '<section class="card"><h2>⑦ 동별 대표자 임기 이력 <small>중임 여부 자동 판정</small></h2><p class="muted" style="font-size:.85rem;margin:0 0 .5rem">출마 예정자(현 동대표 포함)의 지난 임기를 한 줄에 하나씩 넣으세요. 보궐·재선거로 맡은 임기가 6개월 미만이면 횟수에서 뺍니다(영 제13조제2항).</p><div id="el-hist"></div><div class="row" style="margin-top:.5rem"><button type="button" class="btn ghost sm" data-act="elhadd">임기 추가</button></div></section>'+
-  '</div><div>'+
-    '<div class="pv-tabs" id="eltabs" role="group" aria-label="서류 종류">'+[['plan','일정표'],['notice','선출공고'],['com','선관위원 모집공고'],['std','당선 기준표'],['term','회차·중임'],['check','점검']].map(function(x){return '<button type="button" data-edoc="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<section class="card"><h2>⑧ 보궐선거 · 선관위원 보충 <small>오른쪽 진행 안내에서 종류를 고르세요</small></h2><div class="grid2">'+
+    F('동대표 결원일','elect.bo.date',e.bo.date,{type:'date',hint:'사퇴서 접수일 또는 퇴임 사유 발생일'})+F('결원 선거구','elect.bo.dist',e.bo.dist,{ph:'예: 제2선거구'})+
+    SEL('결원자가 맡던 임원','elect.bo.off',e.bo.off,[['','임원 아님'],['회장','회장'],['감사','감사'],['이사','이사']])+F('보궐선거 기한 (결원 후 며칠, 규약)','elect.bo.days',e.bo.days)+
+    F('선관위원 결원일','elect.bo.cdate',e.bo.cdate,{type:'date'})+F('현재 남은 선관위원 수','elect.bo.cnow',e.bo.cnow)+
+    CHK('위원장이 빠졌음','elect.bo.chair',e.bo.chair)+
+  '</div></section>'+
+'</div><div>'+
+    '<div class="pv-tabs" id="eltabs" role="group" aria-label="서류 종류">'+[['guide','진행 안내'],['plan','일정표'],['notice','선출공고'],['com','선관위원 모집공고'],['std','당선 기준표'],['term','회차·중임'],['check','점검']].map(function(x){return '<button type="button" data-edoc="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     '<div id="elbar" class="pv-bar"></div><div id="elpv"></div>'+
   '</div></div>';
   paintERows();paintEHist();refreshElect(true);
@@ -5255,6 +5261,7 @@ function refreshElect(now){
     var e=EQ(),kind=e.ui.doc,S=eSched();eSum();eRoundPaint(S);eHistSum();
     $$('#eltabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.edoc===kind));});
     var bar=$('#elbar'),pv=$('#elpv');
+    if(kind==='guide'){bar.innerHTML='<button type="button" class="btn" data-act="eldocx" data-kind="guide">Word로 저장 (.docx)</button><button type="button" class="btn ghost" data-act="eldocx" data-kind="guide" data-hx="1">한글로 저장 (.hwpx)</button><span class="muted">단계를 끝내면 체크하세요. 다음 할 일과 남은 날이 위에 나옵니다.</span>';pv.innerHTML=egHtml();return;}
     if(kind==='check'){bar.innerHTML='';pv.innerHTML='<ul class="chk">'+eChecks(S).map(function(c){return '<li class="'+(c.ok?'ok':'warn')+'"><b>'+(c.ok?'✓':'!')+'</b><span>'+esc(c.t)+'</span></li>';}).join('')+'</ul>';return;}
     var d=eDoc(kind,S);
     bar.innerHTML='<button type="button" class="btn" data-act="eldocx" data-kind="'+kind+'">Word로 저장 (.docx)</button><button type="button" class="btn ghost" data-act="eldocx" data-kind="'+kind+'" data-hx="1">한글로 저장 (.hwpx)</button><span class="muted">한글 파일(.hwpx)은 한컴오피스 한글에서 바로 열립니다.</span>';
@@ -5262,12 +5269,174 @@ function refreshElect(now){
   },now?0:200);
 }
 function eDoc(kind,S){
+  if(kind==='guide')return {blocks:egBlocks(),opt:{},name:'선거진행안내'};
   if(kind==='notice')return {blocks:eNoticeBlocks(S),opt:{border:1},name:'동별대표자_선출공고'};
   if(kind==='com')return {blocks:eComBlocks(S),opt:{border:1},name:'선거관리위원_모집공고'};
   if(kind==='std')return {blocks:eStdBlocks(),opt:{},name:'당선기준표'};
   if(kind==='term')return {blocks:eTermBlocks(S),opt:{},name:'공고회차_중임확인'};
   return {blocks:ePlanBlocks(S),opt:{},name:'선거일정표'};
 }
+/* ═════════ 선거 진행 안내 (정기선거 · 동대표 보궐 · 선관위원 보충) ═════════
+   근거 조문은 법제처 현행(공동주택관리법 2026. 7. 1. 시행, 같은 법 시행령 2026. 7. 1. 시행)으로 확인함.
+   태그: 법 = 법령상 의무·기준 / 규약 = 관리규약으로 정하는 사항 / 실무 = 법정 사항은 아니나 권장 */
+var EG={
+  cmcall:{w:'선관위원장이 회의 일시와 안건을 위원에게 알리고 게시합니다.',d:['회의 소집 통지서'],c:[['규약','소집 통지 기간은 관리규약을 따릅니다 (예: 회의 5일 전).'],['실무','통지 문자·게시 사진을 보관하세요.']]},
+  cm:{w:'선출공고안, 선거 일정, 투표 방법(전자투표·현장투표), 투표소, 개표 방법을 의결합니다.',d:['선관위 회의록','선출공고(안)','선거 일정표'],c:[['법','선관위는 관리규약으로 정한 정원의 과반수 찬성으로 의사를 결정합니다. 출석 인원이 아니라 정원 기준입니다.','영 제15조제4항'],['법','시행령과 규약에 없는 사항은 선관위 규정으로 정할 수 있습니다.','영 제15조제4항'],['실무','회의록에 위원 서명을 받아 보관하세요. 선거 효력 다툼에서 가장 먼저 보는 서류입니다.']]},
+  notice:{w:'선거구별 정원, 후보 자격·결격사유, 등록 기간·서류, 투표 방법, 당선 기준을 공고합니다.',d:['선출공고문','후보 등록 서식 비치'],c:[['규약','공고 기한은 규약을 따릅니다 (예: 임기만료 60일 전까지).'],['법','후보 자격과 결격사유는 공고에서 정한 서류 제출 마감일을 기준으로 판단합니다. 공고문에 마감일을 분명히 적으세요.','법 제14조제3항·제4항'],['법','거주요건: 단지 안에 주민등록 후 계속 3개월 이상 거주하고, 해당 선거구에 주민등록을 하고 거주할 것.','법 제14조제3항, 영 제11조제3항'],['실무','게시판·승강기·홈페이지에 붙이고 게시 사진을 남기세요.']]},
+  reg:{w:'관리사무소에서 등록 서류를 받고 접수증을 줍니다.',d:['후보 등록 신청서','결격사유 확인서','범죄경력 조회 동의서','개인정보 수집·이용 동의서','접수 대장'],c:[['법','현 선관위원은 후보가 될 수 없습니다. 사퇴·해임·해촉됐어도 남은 임기 중이면 마찬가지입니다.','영 제11조제4항제2호'],['법','관리주체 소속 임직원, 관리주체에 용역을 공급하거나 사업자로 지정된 자의 소속 임원은 후보가 될 수 없습니다.','영 제11조제4항제4호'],['법','관리비 등을 최근 3개월 이상 연속 체납한 사람은 결격입니다.','영 제11조제4항제6호'],['법','후보로 등록하는 순간 그 후보의 배우자·직계존비속인 선관위원은 자격을 잃습니다. 선관위 정족수를 다시 확인하세요.','법 제15조제2항'],['실무','접수 시각을 대장에 적고, 마감 시각 뒤 접수는 받지 마세요.']]},
+  crime:{w:'선관위원장이 후보 동의서를 붙여 경찰관서에 범죄경력 확인을 요청합니다.',d:['범죄경력 조회 요청 공문','후보자 동의서'],c:[['법','범죄경력 확인은 의무입니다. 선관위원장이 요청하고 후보 동의서를 첨부해야 합니다.','법 제16조제1항, 영 제17조제1항'],['법','선관위가 없거나 위원장이 궐위되면 입대의 회장이, 회장도 궐위되면 관리사무소장이 확인합니다.','법 제16조제1항'],['법','범죄경력뿐 아니라 거주요건과 다른 결격사유(체납·사퇴 경력 등)도 확인해야 합니다.','법 제16조제1항'],['실무','회신에 며칠 걸리니 등록 마감 다음 날 바로 요청하세요.']]},
+  second:{w:'후보가 없는 선거구는 다시 공고합니다.',d:['2차(3차) 선출공고문'],c:[['법','2차·3차 공고는 직전 공고일부터 2개월 이내에 해야 회차로 인정됩니다. 넘기면 1차부터 다시 셉니다.','영 제11조제2항, 제13조제3항'],['법','사용자(세입자)는 2회 공고에도 입주자 후보가 없을 때 그 다음 공고부터 후보가 될 수 있습니다. 입주자 후보가 나오면 사용자는 자격을 잃습니다.','영 제11조제2항'],['법','이미 중임한 사람도 같은 요건의 공고부터 출마할 수 있으나 선거구 입주자등 과반수 찬성이 필요하고, 중임하지 않은 후보가 있으면 자격을 잃습니다.','영 제13조제3항']]},
+  regres:{w:'결격 확인을 마친 후보의 약력을 공고하고 선거인 명부를 열람하게 합니다.',d:['후보자 등록 결과 공고','선거인 명부'],c:[['실무','결격으로 등록이 무효가 된 후보에게는 사유와 근거를 서면으로 알리세요.'],['규약','명부 열람·이의신청 기간은 규약이나 선관위 규정을 따릅니다.']]},
+  vguide:{w:'전자투표 방법·기간과 현장투표소를 미리 알립니다.',d:['투표 안내문'],c:[['법','전자투표를 하려면 투표 방법, 투표 기간, 기술적 사항을 입주자등에게 미리 알려야 합니다.','영 제22조제2항'],['법','전자투표는 휴대전화 본인인증, 전자서명·인증서 등으로 본인확인을 거쳐야 합니다.','영 제22조제1항'],['규약','사전 고지 기간과 현장투표소 병행 여부는 규약을 따릅니다.']]},
+  vote:{w:'투표를 하고 마감 뒤 개표합니다.',d:['투표록','개표록'],c:[['법','후보 2명 이상: 선거구 전체 입주자등 과반수 투표 + 최다득표자. 후보 1명: 과반수 투표 + 투표자 과반수 찬성.','영 제11조제1항'],['법','관할 구·시·군 선거관리위원회에 투표·개표 관리 지원을 요청할 수 있습니다.','법 제15조제4항'],['실무','개표는 선관위원 입회 아래 공개로 하고, 투표함 봉인·개표 사진을 남기세요.']]},
+  win:{w:'당선인을 공고하고 당선증을 줍니다.',d:['당선인 공고문','당선증'],c:[['실무','투표율과 득표수를 함께 공고하면 이의 제기가 줄어듭니다.'],['규약','이의신청 기간은 규약이나 선관위 규정을 따릅니다.']]},
+  rec:{w:'입대의 회장이 새 선관위원을 공개 모집합니다.',d:['선관위원 모집공고'],c:[['법','동별 대표자와 그 후보자, 그 배우자·직계존비속은 선관위원이 될 수 없습니다. 동대표 선거 뒤에 모집하면 겹치는 사람을 거를 수 있습니다.','법 제15조제2항'],['법','정원: 500세대 이상 5~9명, 500세대 미만 3~9명 범위에서 규약으로 정합니다.','영 제15조제1항'],['규약','모집 시기·공고 기간은 규약을 따릅니다.']]},
+  apply:{w:'신청서와 결격사유 확인서를 받습니다.',d:['선관위원 신청서','결격사유 확인서'],c:[['법','동대표를 사퇴·해임·퇴임했거나 선관위원을 사퇴·해임·해촉된 사람으로서 남은 임기 중인 사람은 위원이 될 수 없습니다.','영 제16조']]},
+  draw:{w:'신청자가 정원을 넘으면 공개추첨으로 정합니다.',d:['추첨 결과서'],c:[['규약','선정 방법은 규약을 따릅니다.'],['실무','신청자 참관 아래 추첨하고 결과서에 참관인 서명을 받으세요.']]},
+  drawres:{w:'선정 결과를 공고합니다.',d:['선정 결과 공고'],c:[]},
+  appoint:{w:'입대의 회장이 새 위원을 위촉하고, 위원 중에서 위원장을 뽑습니다.',d:['위촉장','위원장 호선 회의록'],c:[['법','위원장은 위원 중에서 호선합니다.','영 제15조제2항'],['실무','현 위원 임기가 끝나기 전에 위촉해야 선관위 공백이 생기지 않습니다. 2·3차 공고가 길어지면 새 선관위가 이어받습니다.']]},
+  end:{w:'현 동별 대표자의 임기가 끝납니다.',d:[],c:[['법','동대표 임기는 2년이고 한 번만 중임할 수 있습니다. 보궐·재선거 임기가 6개월 미만이면 횟수에 넣지 않습니다.','영 제13조제1항·제2항']]},
+  offcall:{w:'임원 선출 회의를 소집하고 알립니다.',d:['회의 소집 통지서'],c:[['규약','소집권자와 통지 기간은 규약을 따릅니다.']]},
+  off:{w:'회장·감사·이사를 뽑습니다.',d:['임원 선출 회의록(또는 투표록)','당선 공고'],c:[['법','임원: 회장 1명, 감사 2명 이상, 이사 1명 이상.','영 제12조제1항'],['법','회장·감사는 입주자등 직접선거(전체 입주자등 10분의 1 이상 투표)가 원칙입니다. 500세대 미만은 규약으로 정하면 입대의 구성원 과반수 찬성으로 뽑을 수 있고, 후보가 없거나 선출되지 않은 경우에도 입대의에서 뽑습니다.','영 제12조제2항제1호·제2호'],['법','사용자인 동대표는 회장이 될 수 없습니다. 입주자인 동대표 중 회장 후보가 없고, 선출 전에 전체 입주자 과반수의 서면동의를 얻은 경우만 예외입니다.','법 제14조제7항'],['법','규약에서 입대의 정원과 임원 정원을 같게 정했으면 회장·감사 선출 뒤 남은 동대표가 별도 투표 없이 이사가 됩니다.','영 제12조제2항제3호다목']]},
+  report:{w:'입대의 회장이 구청에 구성(변경) 신고를 합니다.',d:['입주자대표회의 구성 신고서','첨부서류 (구청 안내 확인)'],c:[['법','구성·변경된 날부터 30일 이내에 신고해야 합니다. 신고하지 않으면 과태료 대상입니다.','법 제19조제1항, 영 제21조, 법 제102조']]},
+  /* 보궐 전용 */
+  bconf:{w:'결원 사유와 날짜를 확정하고 입대의·선관위에 알립니다.',d:['사퇴서 또는 퇴임 사유 확인 자료','결원 게시문'],c:[['법','동대표가 임기 중 거주요건을 잃거나 결격사유에 해당하면 당연히 퇴임합니다. 이사·체납 등 사유 발생일을 기록하세요.','법 제14조제5항'],['법','사퇴한 사람은 1년(해임 요구 뒤 사퇴는 2년), 해임된 사람은 2년간 동대표가 될 수 없습니다.','영 제11조제4항제5호'],['법','해임은 규약으로 정한 사유가 있을 때 선거구 전체 입주자등 과반수 투표, 투표자 과반수 찬성으로 합니다.','영 제13조제4항제1호'],['규약','보궐선거를 며칠 안에 해야 하는지, 남은 임기가 짧으면 생략할 수 있는지는 규약을 확인하세요.'],['실무','결원으로 입대의 의결 정족수가 위태로우면 보궐을 서두르세요.']]},
+  boff:{w:'결원자가 임원이었다면 임원도 다시 뽑습니다.',d:['임원 보궐 회의록(또는 투표록)'],c:[['법','회장·감사는 직선이 원칙이고, 500세대 미만은 규약으로 정하면 입대의에서 뽑을 수 있습니다.','영 제12조제2항'],['법','사용자인 동대표는 원칙적으로 회장이 될 수 없습니다.','법 제14조제7항'],['규약','임원 보궐 시기와 남은 임기는 규약을 따릅니다.']]},
+  /* 선관위원 보충 전용 */
+  cconf:{w:'결원 사유를 확인하고 남은 위원 수가 정족수를 넘는지 봅니다.',d:['사퇴서 또는 자격상실 확인 자료'],c:[['법','동별 대표자 후보로 등록한 위원, 후보의 배우자·직계존비속인 위원은 그 자격을 잃습니다.','법 제15조제2항'],['법','선관위 의결은 규약상 정원의 과반수 찬성이므로, 남은 위원이 그보다 적으면 아무것도 의결할 수 없습니다.','영 제15조제4항'],['법','위원장이 궐위되면 범죄경력 조회는 입대의 회장(회장도 궐위 시 관리사무소장)이 합니다.','법 제16조제1항']]},
+  cchair:{w:'위원장이 빠졌다면 남은 위원 중에서 새 위원장을 뽑습니다.',d:['위원장 호선 회의록'],c:[['법','위원장은 위원 중에서 호선합니다.','영 제15조제2항']]},
+  crec:{w:'결원 인원만큼 보충 모집을 공고합니다.',d:['선관위원 보충 모집공고'],c:[['법','동별 대표자와 그 후보자, 그 배우자·직계존비속은 위원이 될 수 없습니다.','법 제15조제2항'],['법','동대표·선관위원을 사퇴·해임 등으로 그만두고 남은 임기 중인 사람은 위원이 될 수 없습니다.','영 제16조'],['규약','보충 위원의 선임 방법과 임기(남은 임기 여부)는 규약으로 정합니다.','영 제15조제5항']]},
+  capply:{w:'신청을 받고 결격사유를 확인합니다.',d:['선관위원 신청서','결격사유 확인서'],c:[]},
+  cpick:{w:'정원을 넘으면 공개추첨으로 정합니다.',d:['추첨 결과서'],c:[['규약','선정 방법은 규약을 따릅니다.']]},
+  cappoint:{w:'입대의 회장이 위촉합니다.',d:['위촉장','결과 공고'],c:[['규약','위촉권자와 절차는 규약을 따릅니다.','영 제15조제5항']]}
+};
+var EG_MODES=[['p','정기선거 (동대표 → 선관위원 → 임원)'],['b','동대표 보궐선거'],['c','선관위원 결원 보충']];
+function egBo(){var e=EQ();if(!e.bo)e.bo={date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''};if(!e.gdone)e.gdone={};return e.bo;}
+/* 보궐선거 일정 */
+function egBoSched(){
+  var e=EQ(),o=egBo(),R=[],W=[];BD.setExtra(BQ().holidays);
+  function row(k,t,d,who,law,note){R.push({k:k,t:t,d:d,who:who||'',law:law||'',note:note||''});}
+  if(!o.date)return {rows:R,warn:['왼쪽 ⑧에 결원이 생긴 날을 넣으면 보궐선거 일정을 계산합니다.']};
+  var days=parseInt(o.days,10)||0,dl=days?BD.add(o.date,days):'';
+  row('bconf','결원 확정 · 입대의·선관위 통보'+(o.dist?' ('+o.dist+')':''),o.date,'관리사무소·입대의 회장','법 제14조제5항');
+  var cm=BD.nextWork(BD.add(o.date,eRule('call')+2),true);
+  row('cmcall','선관위 회의 소집 통지',BD.prevWork(BD.add(cm,-eRule('call')),true),'선관위원장','관리규약');
+  row('cm','선관위 회의: 보궐 선출공고안·일정 의결',cm,'선거관리위원회','영 제15조제4항');
+  var nd=BD.nextWork(cm);
+  row('notice','보궐 선출공고',nd,'선거관리위원회','관리규약',dl?'보궐선거 기한 '+dWs(dl)+' (결원 후 '+days+'일, 규약 확인)':'');
+  var rs=BD.nextWork(BD.add(nd,eRule('gap')),true),re=wdAdd(rs,Math.max(0,eRule('reg')-1));
+  row('reg','후보 등록',rs,'선거관리위원회','법 제14조제3항',dWs(rs)+' ~ '+dWs(re));
+  var cr=BD.nextWork(re);
+  row('crime','범죄경력 조회 · 결격 확인',cr,'선관위원장','법 제16조, 영 제17조');
+  var rr=BD.nextWork(BD.add(re,eRule('rgap')),true);
+  row('regres','후보자 등록 결과 공고',rr,'선거관리위원회','관리규약');
+  var vs=BD.nextWork(BD.add(rr,7),true),ve=wdAdd(vs,Math.max(0,eRule('vote')-1));
+  row('vguide','투표 안내 (전자투표 포함)',BD.prevWork(BD.add(vs,-eRule('vgap')),true),'선거관리위원회','영 제22조제2항');
+  row('vote','투표',vs,'선거관리위원회','영 제11조제1항',dWs(vs)+' ~ '+dWs(ve));
+  var win=BD.nextWork(ve);
+  row('win','당선인 공고 · 당선증 교부',win,'선거관리위원회','관리규약');
+  if(dl&&BD.diff(win,dl)<0)W.push('당선 공고('+dWs(win)+')가 규약상 보궐 기한('+dWs(dl)+')을 넘깁니다. 일정을 앞당기세요.');
+  var last=win;
+  if(o.off){last=BD.nextWork(BD.add(win,5),true);row('boff',o.off+' 보궐 선출',last,o.off==='이사'?'입주자대표회의':'선거관리위원회·입대의','영 제12조제2항, 관리규약');}
+  row('report','입주자대표회의 변경 신고 (구청)',BD.add(last,30),'입대의 회장','법 제19조제1항, 영 제21조','변경된 날부터 30일 이내 — 이날까지');
+  var term=null;
+  if(e.end){var s=BD.add(win,1);var short=BD.diff(BD.add(e.end,1),BD.addMonth(s,6))>0;term={s:s,t:e.end,short:short};
+    if(BD.diff(s,e.end)<0)W.push('당선일이 현 임기 만료일 뒤입니다. 보궐이 아니라 정기선거로 진행하세요.');}
+  else W.push('①의 현 임기 만료일을 넣으면 보궐 당선자의 남은 임기와 중임 산입 여부를 계산합니다.');
+  return {rows:R,warn:W,term:term,dl:dl};
+}
+/* 선관위원 보충 일정 */
+function egComSched(){
+  var e=EQ(),o=egBo(),R=[],W=[];BD.setExtra(BQ().holidays);
+  function row(k,t,d,who,law,note){R.push({k:k,t:t,d:d,who:who||'',law:law||'',note:note||''});}
+  var n=parseInt(e.ncom,10)||0,now=parseInt(o.cnow,10),need=n?Math.floor(n/2)+1:0;
+  var info={n:n,now:isNaN(now)?null:now,need:need};
+  if(!o.cdate)return {rows:R,warn:['왼쪽 ⑧에 선관위원 결원일을 넣으면 보충 일정을 계산합니다.'],info:info};
+  row('cconf','결원 확인 · 정족수 점검',o.cdate,'입대의 회장·관리사무소','영 제15조제4항',n?'정원 '+n+'명 → 의결에 '+need+'명 이상 필요':'①에 선관위 정원을 넣으세요');
+  var lack=info.now!==null&&need&&info.now<need;
+  if(o.chair&&!lack)row('cchair','위원장 호선',BD.nextWork(BD.add(o.cdate,3),true),'선거관리위원회','영 제15조제2항');
+  var rc=BD.nextWork(BD.add(o.cdate,3),true);
+  row('crec','보충 모집공고',rc,'입대의 회장','법 제15조, 영 제16조');
+  var as=BD.nextWork(BD.add(rc,eRule('rec')),true),ae=wdAdd(as,Math.max(0,eRule('recDays')-1));
+  row('capply','신청 접수',as,'관리사무소','관리규약',dWs(as)+' ~ '+dWs(ae));
+  var pk=BD.nextWork(ae);
+  row('cpick','초과 시 공개추첨 · 결격 확인',pk,'입대의 회장','관리규약');
+  row('cappoint','위촉 · 결과 공고',BD.nextWork(pk),'입대의 회장','관리규약');
+  if(o.chair&&lack)row('cchair','위원장 호선 (보충 위원 위촉 뒤)',BD.nextWork(BD.nextWork(pk)),'선거관리위원회','영 제15조제2항, 제15조제4항','남은 위원만으로는 정족수가 안 돼 보충 뒤에 호선');
+  if(info.now!==null&&need&&info.now<need)W.push('남은 위원 '+info.now+'명으로는 의결할 수 없습니다(정원 '+n+'명의 과반수 '+need+'명 필요, 영 제15조제4항). 선거 관련 의결을 멈추고 보충부터 하세요.');
+  return {rows:R,warn:W,info:info};
+}
+function egTag(t){var c=t==='법'?'var(--warn)':t==='규약'?'var(--accent)':'var(--muted)';return '<span style="display:inline-block;min-width:2.6rem;text-align:center;font-size:.72rem;font-weight:700;border:1px solid '+c+';color:'+c+';border-radius:.4rem;padding:0 .3rem;margin-right:.35rem">'+(t==='법'?'법령':t)+'</span>';}
+function egData(){
+  var e=EQ();egBo();var m=e.ui.gm||'p',S=m==='b'?egBoSched():m==='c'?egComSched():eSched();
+  if(m==='p'){var OF=eOfficer();}
+  return {m:m,S:S};
+}
+function egStepInfo(k){
+  var g=EG[k]||{w:'',d:[],c:[]};
+  if(k==='off'){var OF=eOfficer(),di=OF.pres==='직선'||OF.aud==='직선';g=merge({},g);g.w=di?'회장·감사를 직접선거로 뽑고(별도 후보 등록·투표 공고), 이사는 입대의에서 뽑습니다.':'입대의 회의에서 회장·감사·이사를 구성원 과반수 찬성으로 뽑습니다(500세대 미만, 규약에서 정한 경우).';}
+  return g;
+}
+function egHtml(){
+  var D=egData(),e=EQ(),m=D.m,S=D.S,t=calToday(),done=e.gdone||{};
+  var h='<div class="row" role="group" aria-label="선거 종류" style="flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem">'+EG_MODES.map(function(x){return '<button type="button" class="btn '+(m===x[0]?'':'ghost ')+'sm" data-egm="'+x[0]+'" aria-pressed="'+(m===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';
+  S.warn.forEach(function(w){h+='<p class="note" style="margin:0 0 .5rem;border-color:var(--warn);color:var(--warn)">'+esc(w)+'</p>';});
+  if(!S.rows.length)return h;
+  var keys=S.rows.map(function(r){return m+'_'+r.k;}),nd=keys.filter(function(k){return done[k];}).length,nx=null;
+  S.rows.forEach(function(r){if(!nx&&!done[m+'_'+r.k])nx=r;});
+  var pct=Math.round(nd*100/keys.length);
+  h+='<div class="card" style="margin:0 0 .7rem;padding:.8rem 1rem"><div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:baseline"><b>'+(nx?'다음 할 일: '+esc(nx.t):'모든 단계를 마쳤습니다')+'</b>'+(nx&&nx.d?'<span class="muted">'+dW(nx.d)+' · '+egDday(t,nx.d)+'</span>':'')+'</div>'+
+    '<div style="height:.45rem;background:var(--surface2);border-radius:1rem;margin-top:.5rem;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--ok)"></div></div><div class="muted" style="font-size:.8rem;margin-top:.25rem">'+nd+' / '+keys.length+' 단계 완료</div></div>';
+  if(m==='b'&&S.term)h+='<p class="note" style="margin:0 0 .7rem">보궐 당선자 임기: '+dW(S.term.s)+' ~ '+dW(S.term.t)+' (전임자의 남은 기간, 영 제13조제1항제2호). '+(S.term.short?'6개월 미만이라 중임 횟수에 넣지 않습니다(영 제13조제2항).':'6개월 이상이라 중임 횟수에 들어갑니다(영 제13조제2항).')+'</p>';
+  if(m==='c'&&S.info&&S.info.n)h+='<p class="note" style="margin:0 0 .7rem">선관위 정원 '+S.info.n+'명 · 의결 정족수 '+S.info.need+'명'+(S.info.now!==null?' · 현재 위원 '+S.info.now+'명':'')+'</p>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:.3rem;margin:0 0 .8rem">'+S.rows.map(function(r,i){var k=m+'_'+r.k,on=done[k],cur=nx===r;return '<span style="font-size:.75rem;padding:.15rem .5rem;border-radius:1rem;border:1px solid '+(cur?'var(--accent)':'var(--line)')+';background:'+(on?'var(--ok-soft)':cur?'var(--accent-soft)':'transparent')+'">'+(i+1)+'. '+esc(r.t.split(' (')[0].split(' · ')[0].split(':')[0])+'</span>';}).join('')+'</div>';
+  S.rows.forEach(function(r,i){
+    var k=m+'_'+r.k,g=egStepInfo(r.k),on=!!done[k],cur=nx===r;
+    h+='<section class="card" style="margin:0 0 .6rem;padding:.8rem 1rem;'+(cur?'border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)':'')+(on?';opacity:.72':'')+'">'+
+      '<label style="display:flex;gap:.6rem;align-items:flex-start;cursor:pointer"><input type="checkbox" data-bind="elect.gdone.'+k+'"'+(on?' checked':'')+' style="margin-top:.25rem;width:1.1rem;height:1.1rem" aria-label="'+esc(r.t)+' 완료">'+
+      '<span style="flex:1"><b>'+(i+1)+'. '+esc(r.t)+'</b><br><span class="muted" style="font-size:.85rem">'+(r.d?dW(r.d)+' · '+egDday(t,r.d)+' · ':'')+esc(r.who)+(r.law?' · '+esc(r.law):'')+'</span></span></label>'+
+      (r.note?'<p class="muted" style="font-size:.83rem;margin:.35rem 0 0 1.7rem">'+esc(r.note)+'</p>':'')+
+      (g.w?'<p style="font-size:.9rem;margin:.4rem 0 0 1.7rem">'+esc(g.w)+'</p>':'')+
+      (g.d&&g.d.length?'<p style="font-size:.85rem;margin:.35rem 0 0 1.7rem"><b>서류</b> '+g.d.map(esc).join(' · ')+'</p>':'')+
+      (g.c&&g.c.length?'<ul style="list-style:none;padding:0;margin:.45rem 0 0 1.7rem;display:grid;gap:.3rem">'+g.c.map(function(c){return '<li style="font-size:.85rem;line-height:1.5">'+egTag(c[0])+esc(c[1])+(c[2]?' <span class="muted">('+esc(c[2])+')</span>':'')+'</li>';}).join('')+'</ul>':'')+
+      '</section>';
+  });
+  if(m==='p')h+=egBranchHtml();
+  h+='<p class="muted" style="font-size:.8rem;margin:.6rem 0 0">'+egTag('법')+'법령상 의무·기준 '+egTag('규약')+'관리규약으로 정하는 사항 '+egTag('실무')+'법정 사항은 아니나 권장. 법령은 공동주택관리법·시행령(2026. 7. 1. 시행) 기준입니다. 규약 사항은 우리 단지 관리규약을 꼭 확인하세요.</p>';
+  return h;
+}
+function egDday(t,d){var n=BD.diff(t,d);return n===0?'오늘':n>0?'D-'+n:(-n)+'일 지남';}
+var EG_BR=[
+  ['후보가 아무도 없을 때','2차 공고를 직전 공고일부터 2개월 이내에 합니다. 2회 공고에도 입주자 후보가 없으면 그 다음 공고부터 사용자(세입자)와 이미 중임한 사람도 출마할 수 있습니다. 중임자는 선거구 입주자등 과반수 찬성이 필요합니다.','영 제11조제2항, 제13조제3항'],
+  ['후보가 1명일 때','선거구 전체 입주자등 과반수가 투표하고, 투표자 과반수가 찬성해야 당선됩니다. 투표율이 과반에 못 미치면 당선자가 없습니다.','영 제11조제1항제2호'],
+  ['선관위원이 출마하려 할 때','현 선관위원은 후보가 될 수 없고, 사퇴해도 남은 임기 중에는 결격입니다. 이번 선거 출마는 불가합니다.','영 제11조제4항제2호'],
+  ['선관위원 가족이 후보로 등록할 때','그 선관위원은 자격을 잃습니다. 남은 위원이 정원 과반수에 못 미치면 선관위가 의결할 수 없으니 바로 보충하세요.','법 제15조제2항, 영 제15조제4항'],
+  ['선거가 현 임기 만료일을 넘길 때','현 선관위원 임기도 끝나면 선거를 관리할 기구가 없습니다. 새 선관위원 위촉을 임기 만료 전에 마치세요.','실무'],
+  ['회장·감사 후보가 없을 때','직선 대상이라도 후보가 없거나 선출된 사람이 없으면 입대의 구성원 과반수 찬성으로 뽑습니다. 과반 찬성자가 없고 최다득표자가 2명 이상이면 추첨합니다.','영 제12조제2항제1호라목·제2호라목'],
+  ['범죄경력 조회를 누가 하나','선관위원장. 선관위가 없거나 위원장이 궐위되면 입대의 회장, 회장도 궐위되면 관리사무소장입니다.','법 제16조제1항']
+];
+function egBranchHtml(){
+  return '<section class="card" style="margin:.8rem 0 0;padding:.8rem 1rem"><h3 style="margin:0 0 .5rem;font-size:1rem">이럴 땐 어떻게?</h3>'+EG_BR.map(function(x){return '<details style="border-top:1px solid var(--line);padding:.45rem 0"><summary style="cursor:pointer;font-weight:600;font-size:.9rem">'+esc(x[0])+'</summary><p style="font-size:.86rem;margin:.35rem 0 0;line-height:1.55">'+esc(x[1])+' <span class="muted">('+esc(x[2])+')</span></p></details>';}).join('')+'</section>';
+}
+/* Word·한글 저장용 */
+function egBlocks(){
+  var D=egData(),m=D.m,S=D.S,apt=state.complex.name,b=[];
+  var title=m==='b'?'동별 대표자 보궐선거 진행 안내':m==='c'?'선거관리위원 결원 보충 진행 안내':'동별 대표자·선거관리위원 선출 진행 안내';
+  b.push(P(apt+' '+title,{al:'center',b:1,sz:30,sp:[0,60,0]}));
+  b.push(P('공동주택관리법·시행령(2026. 7. 1. 시행) 기준 · [법령] 의무 [규약] 관리규약 [실무] 권장',{al:'center',sz:18,co:'555555',sp:[0,200,0]}));
+  S.warn.forEach(function(w){b.push(P('※ '+w,{sz:18,co:'C00000',sp:[0,60,0]}));});
+  S.rows.forEach(function(r,i){
+    var g=egStepInfo(r.k);
+    b.push(P((i+1)+'. '+r.t+(r.d?'  — '+dW(r.d):''),{sz:21,b:1,sp:[160,40,0],kn:1}));
+    b.push(TX('담당: '+(r.who||'-')+(r.law?' · 근거: '+r.law:'')+(r.note?' · '+r.note:''),{sz:18,ind:[300,0,0]}));
+    if(g.w)b.push(TX(g.w,{sz:19,ind:[300,0,0]}));
+    if(g.d&&g.d.length)b.push(TX('서류: '+g.d.join(', '),{sz:19,ind:[300,0,0]}));
+    (g.c||[]).forEach(function(c){b.push(TX('['+(c[0]==='법'?'법령':c[0])+'] '+c[1]+(c[2]?' ('+c[2]+')':''),{sz:18,ind:[500,280,0]}));});
+  });
+  if(m==='p'){b.push(P('이럴 땐 어떻게?',{sz:22,b:1,sp:[240,60,0],kn:1}));EG_BR.forEach(function(x){b.push(TX('■ '+x[0]+': '+x[1]+' ('+x[2]+')',{sz:18,ind:[300,280,0]}));});}
+  return b;
+}
+
 function eTerm(S){var e=EQ();return S.start?dW(S.start)+' ~ '+dW(BD.add(BD.addMonth(S.start,24),-1)):'(임기)';}
 function ePlanBlocks(S){
   var e=EQ(),apt=state.complex.name,b=[];
@@ -7629,6 +7798,7 @@ function onClick(e){
   HX_ON=!!e.target.closest('[data-hx]');
   var g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return;}
   var toc=e.target.closest('[data-toc]');if(toc){e.preventDefault();var h=document.getElementById('sp-h-'+toc.dataset.toc);if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  var gm=e.target.closest('button[data-egm]');if(gm){EQ().ui.gm=gm.dataset.egm;save();refreshElect(true);return;}
   var de=e.target.closest('#eltabs button[data-edoc]');if(de){EQ().ui.doc=de.dataset.edoc;save();refreshElect(true);return;}
   var db=e.target.closest('#bdtabs button[data-bdoc]');if(db){BQ().ui.doc=db.dataset.bdoc;save();refreshBid(true);return;}
   var lv=e.target.closest('#lttabs button[data-ltv],#ltsteps button[data-ltv]');if(lv){LQ().ui.v=lv.dataset.ltv;save();ltPaint();return;}
