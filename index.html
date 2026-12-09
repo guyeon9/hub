@@ -2249,7 +2249,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.31.0';
+var APP_VER='1.31.1';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5146,6 +5146,13 @@ function electDefault(){return {end:'',rows:[{n:'제1선거구',r:'',u:'',q:'1'}
   nrep:'',comEnd:'',order:'rep',pres:'',audit:'',auditN:'2',dirN:'1',docs:'',ui:{doc:'guide',gm:'p'},gdone:{},bo:{date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''}};}
 function EQ(){if(!state.elect||!state.elect.rule)state.elect=merge(electDefault(),state.elect||{});var e=state.elect;if(!e.gdone)e.gdone={};if(!e.bo)e.bo={date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''};if(!e.ui)e.ui={doc:'guide'};return e;}
 function eUnits(){return parseInt(state.complex.units,10)||0;}
+var E_PRE=[['fast','빠듯하게'],['norm','보통 (권장)'],['slow','여유 있게']];
+var E_PREV={fast:{gap:'3',reg:'2',rgap:'5',vote:'3',recDays:'3',off:'3'},norm:{gap:'5',reg:'3',rgap:'7',vote:'5',recDays:'4',off:'5'},slow:{gap:'7',reg:'5',rgap:'10',vote:'7',recDays:'5',off:'7'}};
+function ePreset(){var r=EQ().rule;for(var k in E_PREV){var v=E_PREV[k],ok=true;for(var f in v)if(String(r[f])!==v[f])ok=false;if(ok)return k;}return '';}
+function eFlow(){var r=EQ().rule,b=function(t){return '<b>'+t+'</b>';};
+  return '<b>동대표</b> 임기 끝나기 '+b(r.notice+'일 전')+'까지 공고 → '+b(r.gap+'일 뒤')+' 후보 등록 '+b(r.reg+'일간')+' → '+b(r.rgap+'일 뒤')+' 후보 공고 → 약 1주 뒤 투표 '+b(r.vote+'일간')+' (투표 '+b(r.vgap+'일 전')+' 안내) → 다음 날 당선 공고<br>'+
+  '<b>선관위원</b> 임기 끝나기 '+b(r.recEnd+'일 전')+'까지 모집 · 접수 '+b(r.rec+'일 전')+' 공고 → 신청 '+b(r.recDays+'일간')+' → 추첨·위촉<br>'+
+  '<b>임원</b> 새 임기 '+b(r.off+'일째')+' 선출 → 30일 안에 구청 신고';}
 function eRule(k){return parseInt(EQ().rule[k],10)||0;}
 function wdAdd(s,n){var x=s,c=0;if(!x)return '';while(c<n){x=BD.add(x,1);if(BD.isWork(x))c++;}return x;}
 function eSched(){
@@ -5236,16 +5243,26 @@ function renderElect(v){
     F('공고 번호 (선택)','elect.noticeNo',e.noticeNo)+
   '</div></section>'+
   '<section class="card"><h2>② 선거구 <small>규약의 선거구 표 그대로</small></h2><div id="el-rows"></div><div class="row" style="margin-top:.5rem"><button type="button" class="btn ghost sm" data-act="eladd">선거구 추가</button></div></section>'+
-  '<section class="card"><h2>③ 날짜 규칙 <small>우리 관리규약 기준으로 고치세요</small></h2><div class="grid3">'+
-    F('선출공고: 임기만료 며칠 전까지','elect.rule.notice',e.rule.notice)+F('공고 후 등록 시작까지 (일)','elect.rule.gap',e.rule.gap)+F('후보 등록 기간 (근무일)','elect.rule.reg',e.rule.reg)+
-    F('등록 마감 → 결과 공고 (일)','elect.rule.rgap',e.rule.rgap)+F('투표 안내: 투표 며칠 전','elect.rule.vgap',e.rule.vgap)+F('투표 기간 (근무일)','elect.rule.vote',e.rule.vote)+
-    F('선관위 회의 소집 통지 (일 전)','elect.rule.call',e.rule.call)+F('선관위원 모집: 접수 며칠 전 공고','elect.rule.rec',e.rule.rec)+F('선관위원 모집: 임기만료 며칠 전까지','elect.rule.recEnd',e.rule.recEnd)+
-    F('선관위원 접수 기간 (근무일)','elect.rule.recDays',e.rule.recDays)+F('임원 선출: 새 임기 며칠째','elect.rule.off',e.rule.off)+
-  '</div><div class="grid2" style="margin-top:.5rem">'+
-    F('1차 선출공고일 (직접 정하기)','elect.noticeDate',e.noticeDate,{type:'date',hint:'비우면 규약 기한 2주 전으로 잡습니다.'})+
-    F('투표 시작일 (직접 정하기)','elect.voteStart',e.voteStart,{type:'date'})+
-    F('임원 선출일 (직접 정하기)','elect.offDate',e.offDate,{type:'date'})+
-  '</div></section>'+
+  '<section class="card"><h2>③ 날짜 간격 <small>몰라도 됩니다 — 기본값으로 이미 계산 중</small></h2>'+
+  '<p class="muted" style="font-size:.85rem;margin:0 0 .5rem">관리규약에는 보통 공고 기한 같은 몇 가지만 나오고, 등록·투표 기간은 선관위가 정합니다. 아래 셋 중 하나만 고르면 됩니다.</p>'+
+  '<div class="row" role="group" aria-label="일정 간격" style="flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem">'+E_PRE.map(function(x){var on=ePreset()===x[0];return '<button type="button" class="btn '+(on?'':'ghost ')+'sm" data-elpreset="'+x[0]+'" aria-pressed="'+on+'">'+x[1]+'</button>';}).join('')+'</div>'+
+  '<div id="el-flow" class="note" style="margin:0 0 .6rem;line-height:1.7"></div>'+
+  '<details><summary style="cursor:pointer;font-weight:600;font-size:.9rem">숫자 직접 고치기 (규약에 정한 날짜가 있을 때)</summary>'+
+  '<p style="font-size:.85rem;margin:.5rem 0"><span class="egt" style="border:1px solid var(--accent);color:var(--accent);border-radius:.4rem;padding:0 .3rem;font-size:.75rem;font-weight:700">규약</span> 표시는 관리규약(선거관리 조문)에 날짜가 나와 있는 경우가 많으니 우리 규약과 맞추세요. 나머지는 선관위가 정하는 값이라 기본값을 써도 됩니다.</p>'+
+  '<h3 style="font-size:.9rem;margin:.6rem 0 .3rem">동대표 선거</h3><div class="grid3">'+
+    F('[규약] 선출공고 마감: 임기 끝나기 며칠 전','elect.rule.notice',e.rule.notice,{hint:'예: 60일 전까지'})+F('[규약] 선관위 회의 알림: 회의 며칠 전','elect.rule.call',e.rule.call,{hint:'예: 5일 전'})+F('공고 뒤 며칠 있다가 후보 등록 시작','elect.rule.gap',e.rule.gap,{hint:'보통 3~7일'})+
+    F('후보 등록 받는 날 수 (근무일)','elect.rule.reg',e.rule.reg,{hint:'보통 2~5일'})+F('등록 마감 뒤 며칠 있다가 후보 공고','elect.rule.rgap',e.rule.rgap,{hint:'범죄경력 회신 기다림 · 보통 5~10일'})+F('[규약] 투표 안내: 투표 시작 며칠 전','elect.rule.vgap',e.rule.vgap,{hint:'전자투표 사전 고지 · 예: 5일 전'})+
+    F('투표 받는 날 수 (근무일)','elect.rule.vote',e.rule.vote,{hint:'보통 3~7일'})+
+  '</div><h3 style="font-size:.9rem;margin:.6rem 0 .3rem">선관위원 모집</h3><div class="grid3">'+
+    F('[규약] 모집 마감: 선관위 임기 끝나기 며칠 전','elect.rule.recEnd',e.rule.recEnd,{hint:'예: 30일 전까지'})+F('[규약] 모집공고: 접수 며칠 전','elect.rule.rec',e.rule.rec,{hint:'예: 7일 전'})+F('신청 받는 날 수 (근무일)','elect.rule.recDays',e.rule.recDays,{hint:'보통 3~5일'})+
+  '</div><h3 style="font-size:.9rem;margin:.6rem 0 .3rem">임원 선출</h3><div class="grid3">'+
+    F('새 임기 시작 뒤 며칠째 임원 선출','elect.rule.off',e.rule.off,{hint:'보통 첫 주'})+
+  '</div></details>'+
+  '<details style="margin-top:.5rem"><summary style="cursor:pointer;font-weight:600;font-size:.9rem">날짜를 직접 정하고 싶을 때</summary><div class="grid2" style="margin-top:.5rem">'+
+    F('1차 선출공고일','elect.noticeDate',e.noticeDate,{type:'date',hint:'비우면 규약 기한 2주 전으로 잡습니다.'})+
+    F('투표 시작일','elect.voteStart',e.voteStart,{type:'date',hint:'연휴를 피하고 싶을 때'})+
+    F('임원 선출일','elect.offDate',e.offDate,{type:'date'})+
+  '</div></details></section>'+
   '<section class="card"><h2>④ 임원 선출 방법</h2><div class="grid2">'+
     SEL('회장','elect.pres',O.pres,[['직선','입주자등 직접선거'],['입대의','입주자대표회의에서 선출']].filter(function(x){return !O.big||x[0]==='직선';}))+
     SEL('감사','elect.audit',O.aud,[['직선','입주자등 직접선거'],['입대의','입주자대표회의에서 선출']].filter(function(x){return !O.big||x[0]==='직선';}))+
@@ -5280,7 +5297,7 @@ var elT=null;
 function refreshElect(now){
   if(tab!=='elect')return;clearTimeout(elT);
   elT=setTimeout(function(){
-    var e=EQ(),kind=e.ui.doc,S=eSched();eSum();eRoundPaint(S);eHistSum();
+    var e=EQ(),kind=e.ui.doc,S=eSched();eSum();var fl=$('#el-flow');if(fl)fl.innerHTML=eFlow();var cp=ePreset();$$('button[data-elpreset]').forEach(function(x){var on=x.dataset.elpreset===cp;x.className='btn '+(on?'':'ghost ')+'sm';x.setAttribute('aria-pressed',String(on));});eRoundPaint(S);eHistSum();
     $$('#eltabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.edoc===kind));});
     var bar=$('#elbar'),pv=$('#elpv');
     if(kind==='guide'){bar.innerHTML='<button type="button" class="btn" data-act="eldocx" data-kind="guide">Word로 저장 (.docx)</button><button type="button" class="btn ghost" data-act="eldocx" data-kind="guide" data-hx="1">한글로 저장 (.hwpx)</button><span class="muted">단계를 끝내면 체크하세요. 다음 할 일과 남은 날이 위에 나옵니다.</span>';pv.innerHTML=egHtml();return;}
@@ -7826,6 +7843,7 @@ function onClick(e){
   var g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return;}
   var toc=e.target.closest('[data-toc]');if(toc){e.preventDefault();var h=document.getElementById('sp-h-'+toc.dataset.toc);if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
   var go2=e.target.closest('button[data-egorder]');if(go2){EQ().order=go2.dataset.egorder;save();var os=$('[data-bind="elect.order"]');if(os)os.value=go2.dataset.egorder;refreshElect(true);return;}
+  var pr=e.target.closest('button[data-elpreset]');if(pr){var r0=EQ().rule,pv=E_PREV[pr.dataset.elpreset];for(var f in pv){r0[f]=pv[f];var fe=$('[data-bind="elect.rule.'+f+'"]');if(fe)fe.value=pv[f];}save();$$('button[data-elpreset]').forEach(function(x){var on=x===pr;x.className='btn '+(on?'':'ghost ')+'sm';x.setAttribute('aria-pressed',String(on));});refreshElect(true);return;}
   var gm=e.target.closest('button[data-egm]');if(gm){EQ().ui.gm=gm.dataset.egm;save();refreshElect(true);return;}
   var de=e.target.closest('#eltabs button[data-edoc]');if(de){EQ().ui.doc=de.dataset.edoc;save();refreshElect(true);return;}
   var db=e.target.closest('#bdtabs button[data-bdoc]');if(db){BQ().ui.doc=db.dataset.bdoc;save();refreshBid(true);return;}
