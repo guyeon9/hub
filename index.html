@@ -2249,7 +2249,7 @@ var SD = (function () {
 /* ───────── 기본값 ───────── */
 var KEY='guyeon-hub-v1';
 var SP_VER='sp-2026.11-1';
-var APP_VER='1.30.0';
+var APP_VER='1.30.1';
 var DEFAULT_AUD='▣ 입주자대표회의의 회의방청에 대하여 아래와 같이 관리규약 관련 조항을 안내하여 드리오니 입주민 여러분께서 협조하여 주시기 바랍니다. 관리규약 제○○조 (회의방청)\n가. 회의를 방청하고자 하는 경우에는 관리규약 제○○조에 의거 회의시작 1일 전까지 관리주체에게 신분을 밝히고 방청신청을 하여야 합니다.\n나. 방청자는 발언할 수 없다. 다만, 의장이 안건심의와 관련하여 발언을 허가한 경우에는 그러하지 아니하다.\n다. 회의의 진행을 방해하거나 질서유지에 방해가 되는 사람은 퇴장을 명할 수 있으며, 방청자는 의장의 명에 따라야 한다.';
 function defaultState(){
   return {
@@ -5143,7 +5143,7 @@ function bdAct(act,a){
 function electDefault(){return {end:'',rows:[{n:'제1선거구',r:'',u:'',q:'1'}],ncom:'',
   rule:{notice:'60',gap:'5',reg:'3',rgap:'7',vgap:'5',vote:'5',call:'5',rec:'7',recEnd:'30',recDays:'4',off:'5'},
   noticeDate:'',voteStart:'',offDate:'',evote:true,place:'관리사무소',hours:'09:00~18:00',noticeNo:'',
-  pres:'',audit:'',auditN:'2',dirN:'1',docs:'',ui:{doc:'guide',gm:'p'},gdone:{},bo:{date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''}};}
+  nrep:'',comEnd:'',pres:'',audit:'',auditN:'2',dirN:'1',docs:'',ui:{doc:'guide',gm:'p'},gdone:{},bo:{date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''}};}
 function EQ(){if(!state.elect||!state.elect.rule)state.elect=merge(electDefault(),state.elect||{});var e=state.elect;if(!e.gdone)e.gdone={};if(!e.bo)e.bo={date:'',dist:'',off:'',days:'60',cdate:'',cnow:'',chair:''};if(!e.ui)e.ui={doc:'guide'};return e;}
 function eUnits(){return parseInt(state.complex.units,10)||0;}
 function eRule(k){return parseInt(EQ().rule[k],10)||0;}
@@ -5181,8 +5181,10 @@ function eSched(){
   var dr=BD.nextWork(ae);
   row('draw','신청자 정원 초과 시 공개추첨 · 결격사유 확인',dr,'입대의 회장','관리규약');
   row('drawres','선거관리위원 선정 결과 공고',BD.nextWork(dr),'관리사무소','관리규약');
-  var app=BD.prevWork(e.end,true);
-  row('appoint','새 선거관리위원 위촉',app,'입대의 회장','관리규약','현 위원 임기 만료 전');
+  var ce=e.comEnd||e.end,app=BD.prevWork(ce,true);
+  row('appoint','새 선거관리위원 위촉',app,'입대의 회장','관리규약',e.comEnd?'현 위원 임기 만료('+dWs(e.comEnd)+') 전':'현 위원 임기 만료 전 (①에 선관위원 임기 만료일을 넣으세요)');
+  if(e.comEnd&&BD.diff(win,e.comEnd)<0)W.push('당선인 공고('+dWs(win)+')가 현 선관위원 임기 만료일('+dWs(e.comEnd)+') 뒤입니다. 선거를 관리할 위원이 없어지니 일정을 앞당기거나 새 선관위원을 먼저 위촉하세요.');
+  if(e.comEnd&&BD.diff(e.comEnd,nd)>0)W.push('현 선관위원 임기('+dWs(e.comEnd)+')가 1차 선출공고 전에 끝납니다. 동대표 선거 전에 선관위원부터 새로 구성하세요.');
   if(BD.diff(app,BD.nextWork(dr))>0)W.push('선관위원 선정이 임기 만료 뒤로 밀립니다. 모집 일정을 앞당기세요.');
   row('end','현 동별 대표자 임기 만료',e.end,'','영 제13조제1항','새 임기 '+dW(start)+'부터 2년');
   var off=e.offDate||BD.nextWork(BD.add(start,eRule('off')-1),true);
@@ -5206,9 +5208,14 @@ function renderElect(v){
   var e=EQ(),u=eUnits(),O=eOfficer();
   v.innerHTML='<h1 class="h-title">동대표·선관위 선거</h1><p class="lead">현 동별 대표자의 임기 만료일과 선거구를 넣으면 선관위 회의부터 선출공고, 후보 등록, 투표, 선관위원 모집, 임원 선출, 구청 신고까지 날짜를 거꾸로 계산합니다. 선출공고문과 선관위원 모집공고, 선거구별 당선 기준표도 만듭니다.</p>'+
   '<div class="split"><div>'+
-  '<section class="card"><h2>① 기본 정보</h2><div class="grid2">'+
+  '<section class="card"><h2>① 기본 정보</h2>'+
+  '<h3 style="font-size:.95rem;margin:.2rem 0 .4rem">동별 대표자</h3><div class="grid2">'+
     F('현 동별 대표자 임기 만료일','elect.end',e.end,{type:'date'})+
+    F('동별 대표자 정원 (규약)','elect.nrep',e.nrep||'',{ph:'예: 4',hint:'4명 이상 (법 제14조제1항). ② 선거구 정원 합계와 맞춰 봅니다.'})+
+  '</div><h3 style="font-size:.95rem;margin:.8rem 0 .4rem">선거관리위원회</h3><div class="grid2">'+
+    F('현 선관위원 임기 만료일','elect.comEnd',e.comEnd||'',{type:'date',hint:'동대표와 같으면 같은 날짜를 넣으세요. 선거가 이 날 안에 끝나는지 확인합니다.'})+
     F('선관위 정원','elect.ncom',e.ncom,{ph:u>=500?'5~9명':'3~9명',hint:'영 제15조: 500세대 이상 5~9명, 미만 3~9명 (규약으로 정함)'})+
+  '</div><h3 style="font-size:.95rem;margin:.8rem 0 .4rem">공고·접수</h3><div class="grid2">'+
     CHK('전자투표 함께 사용','elect.evote',e.evote)+
     F('등록·접수 장소','elect.place',e.place)+F('등록·접수 시간','elect.hours',e.hours)+
     F('공고 번호 (선택)','elect.noticeNo',e.noticeNo)+
@@ -5253,7 +5260,7 @@ function paintERows(){var e=EQ(),box=$('#el-rows');if(!box)return;
     return '<tr><td><input type="text" data-bind="elect.rows.'+i+'.n" value="'+esc(r.n)+'" style="min-width:6rem"></td><td><input type="text" data-bind="elect.rows.'+i+'.r" value="'+esc(r.r)+'" placeholder="예: 101동 1~5호 라인" style="min-width:9rem"></td><td><input type="text" data-bind="elect.rows.'+i+'.u" value="'+esc(r.u)+'" style="width:4.5rem"></td><td><input type="text" data-bind="elect.rows.'+i+'.q" value="'+esc(r.q)+'" style="width:3rem"></td><td>'+(e.rows.length>1?'<button type="button" class="btn danger sm" data-act="eldel" data-i="'+i+'">빼기</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>'+
     '<p class="muted" style="font-size:.85rem;margin:.4rem 0 0" id="el-sum"></p>';
   eSum();}
-function eSum(){var e=EQ(),s=0,q=0;e.rows.forEach(function(r){s+=parseInt(r.u,10)||0;q+=parseInt(r.q,10)||0;});var el=$('#el-sum');if(el)el.textContent='합계 '+s+'세대 · 동별 대표자 '+q+'명'+(eUnits()&&s&&s!==eUnits()?' — 단지 세대수('+eUnits()+')와 다릅니다':'')+(q&&q<4?' — 입주자대표회의는 4명 이상이어야 합니다(법 제14조제1항)':'');}
+function eSum(){var e=EQ(),s=0,q=0;e.rows.forEach(function(r){s+=parseInt(r.u,10)||0;q+=parseInt(r.q,10)||0;});var nr=parseInt(e.nrep,10)||0;var el=$('#el-sum');if(el)el.textContent='합계 '+s+'세대 · 동별 대표자 '+q+'명'+(nr&&q!==nr?' — ① 규약 정원('+nr+'명)과 다릅니다':'')+(eUnits()&&s&&s!==eUnits()?' — 단지 세대수('+eUnits()+')와 다릅니다':'')+(q&&q<4?' — 입주자대표회의는 4명 이상이어야 합니다(법 제14조제1항)':'');}
 var elT=null;
 function refreshElect(now){
   if(tab!=='elect')return;clearTimeout(elT);
@@ -5566,6 +5573,8 @@ function eTermBlocks(S){
 function eChecks(S){
   var e=EQ(),o=[],s=0,q=0;e.rows.forEach(function(r){s+=parseInt(r.u,10)||0;q+=parseInt(r.q,10)||0;});
   o.push({ok:!!e.end,t:e.end?'임기 만료일: '+dW(e.end):'현 동별 대표자 임기 만료일을 넣으세요.'});
+  var nr=parseInt(e.nrep,10)||0;if(nr)o.push({ok:nr===q,t:nr===q?'선거구 정원 합계가 규약 정원('+nr+'명)과 같습니다.':'선거구 정원 합계('+q+'명)가 규약 정원('+nr+'명)과 다릅니다. ② 선거구 표를 확인하세요.'});
+  o.push({ok:!!e.comEnd,t:e.comEnd?'현 선관위원 임기 만료일: '+dW(e.comEnd):'현 선관위원 임기 만료일을 넣으면 선거가 선관위 임기 안에 끝나는지 확인합니다.'});
   o.push({ok:q>=4,t:q>=4?'동별 대표자 정원 '+q+'명 (4명 이상, 법 제14조제1항)':'입주자대표회의는 4명 이상으로 구성해야 합니다(법 제14조제1항). 선거구 정원을 확인하세요.'});
   o.push({ok:!eUnits()||!s||s===eUnits(),t:'선거구 세대수 합계 '+s+'세대'+(eUnits()&&s!==eUnits()?' — 단지 세대수 '+eUnits()+'세대와 다릅니다.':'')});
   var nc=parseInt(e.ncom,10),mn=eUnits()>=500?5:3;
@@ -7439,7 +7448,7 @@ var GD_PREP={
   bid:{need:[['사업 종류와 추정 금액','견적·기존 계약서','수의계약 여부·선정 주체를 판정할 수 없습니다']],
     opt:[['입대의 의결 내용','낙찰방법·참가자격·예정금액','판정 결과의 기본값으로 초안을 만듭니다'],['현 계약 만료일','기존 계약서','일정을 거꾸로 계산하지 못합니다'],['K-apt 등록','공동인증서(등록은 소장님이 직접)','공고문 파일은 그대로 받을 수 있습니다']]},
   elect:{need:[['현 동별 대표자 임기 만료일','선출 공고·당선 확인 서류','선거 일정을 계산할 수 없습니다'],['선거구와 선거구별 세대수','관리규약 별표·세대 명부','당선 기준표가 비어 있습니다']],
-    opt:[['관리규약의 선거 기간 조항','관리규약 선거관리 규정','기본값(화면에 표시)으로 계산합니다'],['선관위원 명단','선관위 구성 서류','공고문에 이름이 빈칸으로 나옵니다']]},
+    opt:[['관리규약의 선거 기간 조항','관리규약 선거관리 규정','기본값(화면에 표시)으로 계산합니다'],['선관위원 명단','선관위 구성 서류','공고문에 이름이 빈칸으로 나옵니다'],['현 선관위원 임기 만료일','선관위원 위촉장·규약','선거가 선관위 임기 안에 끝나는지 확인하지 못합니다'],['현 동대표 명단·지난 임기','당선증·입대의 구성 신고서','⑦ 중임 여부를 판정하지 못합니다']]},
   photo:{need:[['사진','휴대폰 카메라 또는 PC에 있는 사진 파일','-']],
     opt:[['제목·점검일','점검표','제목 없이 사진대지만 만듭니다'],['위치·내용','점검표·결함 기록','글 칸을 비워 두고 출력 후 손으로 적어도 됩니다']]}
 };
